@@ -3,3 +3,4 @@ exclude:
   - worker
   - REPORT.md
   - report
+  - tools

@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/assets/brand/p21-tokens.css">
   <link rel="stylesheet" href="/assets/css/p21.css">
   <link rel="stylesheet" href="/viewer/p21-viewer.css">
+  <link rel="stylesheet" href="/viewer/p21-wall.css">
   <!-- 3D: loaded only on product pages, from the site (no CDN). -->
   <script type="module" src="/vendor/model-viewer.min.js"></script>
   <script type="module" src="/viewer/p21-viewer.js"></script>
@@ -51,6 +52,20 @@
         </div>
 
         <div class="thumbs" id="thumbs" role="group" aria-label="תמונות"></div>
+
+        <!-- On your wall: AR on phones, a photo of the wall anywhere -->
+        <div class="on-wall" id="on-wall" aria-labelledby="on-wall-title">
+          <h2 class="on-wall__title" id="on-wall-title">איך זה ייראה אצלך</h2>
+          <div class="on-wall__actions">
+            <button type="button" class="btn btn-secondary" id="ar-btn" hidden>לראות על הקיר במצלמה</button>
+            <button type="button" class="btn btn-secondary" id="wall-btn">למקם על תמונה של הקיר</button>
+          </div>
+          <div class="on-wall__qr" id="ar-qr" hidden>
+            <div class="on-wall__qr-code" id="ar-qr-code" role="img" aria-label="קוד QR לעמוד הזה"></div>
+            <p class="small text-secondary">סורקים בטלפון ורואים את המסגרת על הקיר דרך המצלמה, בגודל אמיתי.</p>
+          </div>
+          <p class="small text-secondary on-wall__note" id="ar-note" role="status"></p>
+        </div>
       </section>
 
       <!-- Info -->
