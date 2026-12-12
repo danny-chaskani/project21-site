@@ -5,7 +5,14 @@
  *        data-poster="posters/lintel-13x18.webp" data-name="Lintel 13×18"></div>
  *   <script type="module" src="vendor/model-viewer.min.js"></script>
  *   <script type="module" src="viewer/p21-viewer.js"></script>
- * Or from JS: P21Viewer.mount(element, {model, poster, name})
+ * Or from JS: P21Viewer.mount(element, {model, iosModel, poster, name})
+ *
+ * AR: on the wall, at real size. Android uses the .glb (WebXR or Scene Viewer);
+ * iPhone/iPad use a .usdz built with wall anchoring (tools/models/build.mjs).
+ * When no iosModel is given, the .usdz next to the .glb is used. model-viewer's
+ * own iPhone conversion would anchor to the floor, so it is never relied on.
+ * mount() returns the <model-viewer> element (or null when 3D is unavailable).
+ * The element fires 'p21-ar-failed' when AR could not start.
  */
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const VIEWS = { front: '25deg 80deg auto', back: '205deg 80deg auto' };
@@ -17,9 +24,11 @@ function webglOK() {
 
 function mount(el, opts = {}) {
   const model = opts.model || el.dataset.model;
+  const iosModel = opts.iosModel || el.dataset.iosModel || (model ? model.replace(/\.glb$/i, '.usdz') : '');
   const poster = opts.poster || el.dataset.poster;
   const name = opts.name || el.dataset.name || 'Project21';
-  if (!model || el.dataset.p21Mounted) return;
+  if (!model) return null;
+  if (el.dataset.p21Mounted) return el.querySelector('model-viewer');
   el.dataset.p21Mounted = '1';
   el.classList.add('p21-3d');
 
@@ -30,7 +39,7 @@ function mount(el, opts = {}) {
   fallback.loading = 'lazy';
   el.appendChild(fallback);
 
-  if (!webglOK()) { el.classList.add('is-fallback'); return; }
+  if (!webglOK()) { el.classList.add('is-fallback'); return null; }
 
   const mv = document.createElement('model-viewer');
   Object.entries({
@@ -50,6 +59,7 @@ function mount(el, opts = {}) {
     loading: 'lazy',
     reveal: 'auto',
     ar: '',
+    'ios-src': iosModel,
     'ar-modes': 'webxr scene-viewer quick-look',
     'ar-placement': 'wall',
     'ar-scale': 'fixed'
@@ -99,9 +109,13 @@ function mount(el, opts = {}) {
     }
   });
   mv.addEventListener('error', () => el.classList.add('is-fallback'));
+  mv.addEventListener('ar-status', (e) => {
+    if (e.detail.status === 'failed') el.dispatchEvent(new CustomEvent('p21-ar-failed', { bubbles: true }));
+  });
 
   el.append(mv, hint, tag);
   mv.appendChild(bar); // inside model-viewer so it also shows in fullscreen
+  return mv;
 }
 
 function mountAll(root = document) { root.querySelectorAll('.p21-3d[data-model]').forEach(el => mount(el)); }

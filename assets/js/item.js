@@ -61,7 +61,7 @@ const renderImg = $('#render');
 const renderList = renders(p);
 
 // Viewer: mounted once.
-window.P21Viewer.mount($('#viewer'), { model: p.assets.model, poster: p.assets.poster, name: p.name });
+const mv = window.P21Viewer.mount($('#viewer'), { model: p.assets.model, poster: p.assets.poster, name: p.name });
 
 // Thumbnails: 3D, sketch, front render, back render.
 const thumbs = [
@@ -137,6 +137,69 @@ function syncWide() {
 wide.addEventListener('change', syncWide);
 syncWide();
 show('3d');
+
+// ---------- On your wall ----------
+// Phones that can do AR get a camera button that places the frame on the wall
+// at its real size. Every device can place it on a photo of the wall. On a
+// computer, a QR code opens this page on the phone.
+const arBtn = $('#ar-btn');
+const wallBtn = $('#wall-btn');
+const arNote = $('#ar-note');
+const coarse = window.matchMedia('(pointer: coarse)');
+let wallTool;
+let qrShown = false;
+const openWall = async (mode) => {
+  wallTool ??= import('/viewer/p21-wall.js');
+  const { openWallTool } = await wallTool;
+  openWallTool(p, { mode, returnFocus: wallBtn });
+};
+wallBtn.addEventListener('click', () => openWall(coarse.matches ? 'camera' : 'file'));
+// Load the tool ahead of the tap, so that the camera can open in the same tap.
+setTimeout(() => { wallTool ??= import('/viewer/p21-wall.js'); }, 2000);
+
+async function syncAR() {
+  if (!mv) return;
+  await customElements.whenDefined('model-viewer');
+  const can = !!mv.canActivateAR;
+  arBtn.hidden = !can;
+  wallBtn.textContent = can ? 'למקם על תמונה של הקיר' : 'לראות על הקיר שלך, מתמונה';
+  if (!can && !coarse.matches) showQR();
+}
+arBtn.addEventListener('click', () => {
+  arNote.textContent = '';
+  show('3d');
+  Promise.resolve(mv.activateAR()).catch(() => openWall(coarse.matches ? 'camera' : 'file'));
+});
+// AR could not start (an old phone, or the camera was refused): offer the photo.
+$('#viewer').addEventListener('p21-ar-failed', () => {
+  arNote.textContent = 'לא הצלחנו לפתוח את המצלמה. אפשר לראות את המסגרת על תמונה של הקיר.';
+  wallBtn.focus();
+});
+if (mv) {
+  // canActivateAR settles after the element's first update (WebXR is checked
+  // asynchronously), so look again once the model has loaded.
+  mv.addEventListener('load', syncAR, { once: true });
+  syncAR();
+  setTimeout(syncAR, 1500);
+} else if (!coarse.matches) {
+  showQR();
+}
+
+async function showQR() {
+  if (qrShown) return;
+  qrShown = true;
+  try {
+    const { default: qrcode } = await import('/vendor/qrcode.mjs');
+    const qr = qrcode(0, 'M');
+    qr.addData(absolute(productUrl(p)));
+    qr.make();
+    const box = $('#ar-qr-code');
+    box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    box.querySelector('svg')?.setAttribute('aria-hidden', 'true');
+    $('#ar-qr').hidden = false;
+  } catch { /* the photo tool is still there */ }
+}
+
 
 // ---------- Info ----------
 $('#name').textContent = p.name;
