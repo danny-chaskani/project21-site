@@ -1,9 +1,11 @@
-// Project21 quote endpoint (Cloudflare Worker).
+// Project21 form endpoint (Cloudflare Worker).
 // POST /quote: validate again, rate-limit, store a copy in D1, email the
 // request to the verified destination address (secret QUOTE_TO_EMAIL).
-import { validateCustomer, requestId, NOTES_MAX } from '../../assets/js/quote-validate.js';
+// POST /contact: the same for a contact-page message (table contact_messages).
+import { validateCustomer, validateContact, requestId, NOTES_MAX } from '../../assets/js/quote-validate.js';
 
 const ID_RE = /^P21-Q-\d{6}-[A-Z0-9]{4}$/;
+const CONTACT_ID_RE = /^P21-C-\d{6}-[A-Z0-9]{4}$/;
 const MAX_BODY = 20_000;
 
 function cors(origin, env) {
@@ -75,20 +77,107 @@ ${q.items.map((i) => `<tr><td style="${td}" dir="ltr">${esc(i.name)}</td><td sty
   return { subject: `בקשת הצעת מחיר ${id} | ${c.name}`, text, html };
 }
 
+function buildContactEmail(m) {
+  const { id, sentAt, pageUrl } = m.request;
+  const c = m.contact;
+  const when = new Date(sentAt || Date.now()).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' });
+
+  const text = [
+    `פנייה מהאתר ${id}`, `נשלחה: ${when}`, '',
+    `שם: ${c.name}`, `מייל: ${c.email}`, `טלפון: ${c.phone || '-'}`, '',
+    'הודעה:', c.message, '', `עמוד: ${pageUrl}`,
+  ].join('\n');
+
+  const html = `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;padding:24px;background:#EEEFEC;color:#1F2124;font-family:Arial,sans-serif;font-size:15px;line-height:1.6">
+<div style="max-width:640px;margin:0 auto;background:#F8F8F6;border:1px solid #C7CACC;padding:24px">
+<h1 style="font-size:22px;font-weight:normal;margin:0 0 4px">פנייה מהאתר <span dir="ltr">${esc(id)}</span></h1>
+<p style="margin:0 0 20px;color:#3A3D41">${esc(when)}</p>
+<h2 style="font-size:16px;margin:0 0 6px">פרטי הפונה</h2>
+<p style="margin:0 0 20px">${esc(c.name)}<br>
+<a href="mailto:${esc(c.email)}" style="color:#1F2124" dir="ltr">${esc(c.email)}</a>${c.phone ? `<br>
+<a href="tel:${esc(c.phone)}" style="color:#1F2124" dir="ltr">${esc(c.phone)}</a>` : ''}</p>
+<h2 style="font-size:16px;margin:0 0 6px">הודעה</h2>
+<p style="margin:0 0 20px;white-space:pre-wrap">${esc(c.message)}</p>
+<p style="margin:0;color:#3A3D41;font-size:13px" dir="ltr">${esc(pageUrl)}</p>
+</div></body></html>`;
+
+  return { subject: `פנייה מהאתר ${id} | ${c.name}`, text, html };
+}
+
+async function readBody(request, headers) {
+  const raw = await request.text();
+  if (raw.length > MAX_BODY) return { error: json({ ok: false }, 413, headers) };
+  try { return { body: JSON.parse(raw) }; } catch { return { error: json({ ok: false }, 400, headers) }; }
+}
+
+async function handleContact(request, env, headers) {
+  const { body, error } = await readBody(request, headers);
+  if (error) return error;
+
+  // Honeypot: pretend success, store and send nothing.
+  if (String(body.company ?? '').trim() !== '') return json({ ok: true }, 200, headers);
+
+  const check = validateContact({ ...body.contact, consent: body.contact?.consent === true });
+  if (!check.ok) return json({ ok: false, errors: check.errors }, 422, headers);
+
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  const ipHash = await sha256(`p21:${ip}`);
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM contact_messages WHERE ip_hash = ? AND created_at > ?')
+    .bind(ipHash, since).first();
+  if (n >= Number(env.RATE_LIMIT_PER_HOUR || 5)) return json({ ok: false }, 429, headers);
+
+  let id = CONTACT_ID_RE.test(body.request?.id) ? body.request.id : requestId(new Date(), 'C');
+  const sentAt = typeof body.request?.sentAt === 'string' ? body.request.sentAt.slice(0, 40) : null;
+  const pageUrl = typeof body.request?.pageUrl === 'string' ? body.request.pageUrl.slice(0, 300) : '';
+
+  // Store first, so a failed email never loses the message.
+  const insert = (rid) => env.DB.prepare(
+    `INSERT INTO contact_messages (id, created_at, sent_at, name, email, phone, message, page_url, ip_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(rid, new Date().toISOString(), sentAt, check.value.name, check.value.email, check.value.phone,
+    check.value.message, pageUrl, ipHash).run();
+  try {
+    await insert(id);
+  } catch {
+    id = requestId(new Date(), 'C');
+    await insert(id);
+  }
+
+  const mail = buildContactEmail({ contact: check.value, request: { id, sentAt, pageUrl } });
+  try {
+    await env.EMAIL.send({
+      to: env.QUOTE_TO_EMAIL,
+      from: env.CONTACT_FROM || env.QUOTE_FROM,
+      replyTo: check.value.email,
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
+    });
+    await env.DB.prepare("UPDATE contact_messages SET email_status = 'sent' WHERE id = ?").bind(id).run();
+  } catch (e) {
+    await env.DB.prepare("UPDATE contact_messages SET email_status = 'failed', email_error = ? WHERE id = ?")
+      .bind(`${e.code || ''} ${e.message || ''}`.slice(0, 300), id).run();
+    console.log('contact email failed', id, e.code, e.message);
+  }
+
+  return json({ ok: true, id }, 200, headers);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const headers = cors(request.headers.get('Origin') || '', env);
 
-    if (url.pathname !== '/quote') return new Response('Not found', { status: 404 });
+    if (url.pathname !== '/quote' && url.pathname !== '/contact') return new Response('Not found', { status: 404 });
     if (request.method === 'OPTIONS') return new Response(null, { status: headers ? 204 : 403, headers: headers || {} });
     if (request.method !== 'POST') return json({ ok: false }, 405, headers || {});
     if (!headers) return json({ ok: false }, 403);
 
-    const raw = await request.text();
-    if (raw.length > MAX_BODY) return json({ ok: false }, 413, headers);
-    let body;
-    try { body = JSON.parse(raw); } catch { return json({ ok: false }, 400, headers); }
+    if (url.pathname === '/contact') return handleContact(request, env, headers);
+
+    const { body, error } = await readBody(request, headers);
+    if (error) return error;
 
     // Honeypot: pretend success, store and send nothing.
     if (String(body.company ?? '').trim() !== '') return json({ ok: true }, 200, headers);
