@@ -1,4 +1,4 @@
-# Project21 quote endpoint: https://api.project21.net/quote
+# Project21 form endpoint: https://api.project21.net/quote and /contact
 # No secrets in this file (the repo is public). The destination address is
 # the secret QUOTE_TO_EMAIL, set with: npx wrangler secret put QUOTE_TO_EMAIL
 name = "p21-quote"
