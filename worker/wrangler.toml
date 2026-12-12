@@ -22,4 +22,4 @@ name = "EMAIL"
 [[d1_databases]]
 binding = "DB"
 database_name = "p21-quotes"
-database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+database_id = "95f14af1-278a-43f4-be9d-50a4fc952f6a"
