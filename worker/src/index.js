@@ -2,7 +2,11 @@
 // POST /quote: validate again, rate-limit, store a copy in D1, email the
 // request to the verified destination address (secret QUOTE_TO_EMAIL).
 // POST /contact: the same for a contact-page message (table contact_messages).
-import { validateCustomer, validateContact, requestId, NOTES_MAX } from '../../assets/js/quote-validate.js';
+// The quote request carries a delivery choice (shipping); requests from the
+// previous site version without it are still accepted.
+// Confirmation email to the customer: not sent yet — waiting for the choice of
+// sending service (see worker/SETUP.md). It goes where marked below.
+import { validateCustomer, validateContact, validateShipping, requestId, NOTES_MAX } from '../../assets/js/quote-validate.js';
 
 const ID_RE = /^P21-Q-\d{6}-[A-Z0-9]{4}$/;
 const CONTACT_ID_RE = /^P21-C-\d{6}-[A-Z0-9]{4}$/;
@@ -28,10 +32,7 @@ function cleanItems(raw) {
     const qty = Number(i?.qty);
     if (typeof i?.id !== 'string' || typeof i?.sku !== 'string' || typeof i?.name !== 'string') return null;
     if (!Number.isInteger(qty) || qty < 1 || qty > 20) return null;
-    items.push({
-      id: i.id.slice(0, 100), sku: i.sku.slice(0, 100), name: i.name.slice(0, 100), qty,
-      gift: i.gift === true, giftMessage: i.gift === true ? String(i.giftMessage ?? '').slice(0, 200) : '',
-    });
+    items.push({ id: i.id.slice(0, 100), sku: i.sku.slice(0, 100), name: i.name.slice(0, 100), qty });
   }
   return items;
 }
@@ -45,33 +46,36 @@ function buildEmail(q) {
   const { id, sentAt, pageUrl } = q.request;
   const c = q.customer;
   const when = new Date(sentAt || Date.now()).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' });
-  const giftText = (i) => (i.gift ? `כן${i.giftMessage ? `: ${i.giftMessage}` : ''}` : 'לא');
+  const ship = q.shipping;
+  const shipText = !ship ? '-' : ship.method === 'pickup' ? 'איסוף עצמי' : `משלוח עד הבית: ${ship.street}, ${ship.city} ${ship.zip}`;
 
   const text = [
     `בקשת הצעת מחיר ${id}`, `נשלחה: ${when}`, '',
-    `שם: ${c.name}`, `מייל: ${c.email}`, `טלפון: ${c.phone}`, '',
+    `שם: ${c.name}`, `מייל: ${c.email}`, `טלפון: ${c.phone}`, `משלוח: ${shipText}`, '',
     'פריטים:',
-    ...q.items.map((i) => `- ${i.name} | ${i.sku} | כמות ${i.qty} | מתנה: ${giftText(i)}`),
+    ...q.items.map((i) => `- ${i.name} | ${i.sku} | כמות ${i.qty}`),
     '', `הערות: ${c.notes || '-'}`, '', `עמוד: ${pageUrl}`,
   ].join('\n');
 
-  const td = 'padding:8px;border-bottom:1px solid #C7CACC;text-align:right;vertical-align:top';
-  const html = `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;padding:24px;background:#EEEFEC;color:#1F2124;font-family:Arial,sans-serif;font-size:15px;line-height:1.6">
-<div style="max-width:640px;margin:0 auto;background:#F8F8F6;border:1px solid #C7CACC;padding:24px">
+  const td = 'padding:8px;border-bottom:1px solid #D2CEC5;text-align:right;vertical-align:top';
+  const html = `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;padding:24px;background:#F7F5F0;color:#55534F;font-family:Arial,sans-serif;font-size:15px;line-height:1.6">
+<div style="max-width:640px;margin:0 auto;background:#F0EDE5;border:1px solid #D2CEC5;padding:24px">
 <h1 style="font-size:22px;font-weight:normal;margin:0 0 4px">בקשת הצעת מחיר <span dir="ltr">${esc(id)}</span></h1>
-<p style="margin:0 0 20px;color:#3A3D41">${esc(when)}</p>
+<p style="margin:0 0 20px;color:#6A665F">${esc(when)}</p>
 <h2 style="font-size:16px;margin:0 0 6px">פרטי הלקוח</h2>
 <p style="margin:0 0 20px">${esc(c.name)}<br>
-<a href="mailto:${esc(c.email)}" style="color:#1F2124" dir="ltr">${esc(c.email)}</a><br>
-<a href="tel:${esc(c.phone)}" style="color:#1F2124" dir="ltr">${esc(c.phone)}</a></p>
+<a href="mailto:${esc(c.email)}" style="color:#55534F" dir="ltr">${esc(c.email)}</a><br>
+<a href="tel:${esc(c.phone)}" style="color:#55534F" dir="ltr">${esc(c.phone)}</a></p>
+<h2 style="font-size:16px;margin:0 0 6px">משלוח</h2>
+<p style="margin:0 0 20px">${esc(shipText)}</p>
 <h2 style="font-size:16px;margin:0 0 6px">פריטים</h2>
 <table style="width:100%;border-collapse:collapse;margin:0 0 20px">
-<tr><th style="${td}">שם</th><th style="${td}">מק"ט</th><th style="${td}">כמות</th><th style="${td}">מתנה וברכה</th></tr>
-${q.items.map((i) => `<tr><td style="${td}" dir="ltr">${esc(i.name)}</td><td style="${td};font-family:monospace" dir="ltr">${esc(i.sku)}</td><td style="${td}">${i.qty}</td><td style="${td}">${esc(giftText(i))}</td></tr>`).join('')}
+<tr><th style="${td}">שם</th><th style="${td}">מק"ט</th><th style="${td}">כמות</th></tr>
+${q.items.map((i) => `<tr><td style="${td}" dir="ltr">${esc(i.name)}</td><td style="${td};font-family:monospace" dir="ltr">${esc(i.sku)}</td><td style="${td}">${i.qty}</td></tr>`).join('')}
 </table>
 <h2 style="font-size:16px;margin:0 0 6px">הערות</h2>
 <p style="margin:0 0 20px;white-space:pre-wrap">${esc(c.notes || '-')}</p>
-<p style="margin:0;color:#3A3D41;font-size:13px" dir="ltr">${esc(pageUrl)}</p>
+<p style="margin:0;color:#6A665F;font-size:13px" dir="ltr">${esc(pageUrl)}</p>
 </div></body></html>`;
 
   return { subject: `בקשת הצעת מחיר ${id} | ${c.name}`, text, html };
@@ -84,24 +88,26 @@ function buildContactEmail(m) {
 
   const text = [
     `פנייה מהאתר ${id}`, `נשלחה: ${when}`, '',
-    `שם: ${c.name}`, `מייל: ${c.email}`, `טלפון: ${c.phone || '-'}`, '',
+    `שם: ${c.name}`, `מייל: ${c.email}`, `טלפון: ${c.phone || '-'}`, `נושא: ${c.subject || '-'}`, '',
     'הודעה:', c.message, '', `עמוד: ${pageUrl}`,
   ].join('\n');
 
-  const html = `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;padding:24px;background:#EEEFEC;color:#1F2124;font-family:Arial,sans-serif;font-size:15px;line-height:1.6">
-<div style="max-width:640px;margin:0 auto;background:#F8F8F6;border:1px solid #C7CACC;padding:24px">
+  const html = `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;padding:24px;background:#F7F5F0;color:#55534F;font-family:Arial,sans-serif;font-size:15px;line-height:1.6">
+<div style="max-width:640px;margin:0 auto;background:#F0EDE5;border:1px solid #D2CEC5;padding:24px">
 <h1 style="font-size:22px;font-weight:normal;margin:0 0 4px">פנייה מהאתר <span dir="ltr">${esc(id)}</span></h1>
-<p style="margin:0 0 20px;color:#3A3D41">${esc(when)}</p>
+<p style="margin:0 0 20px;color:#6A665F">${esc(when)}</p>
 <h2 style="font-size:16px;margin:0 0 6px">פרטי הפונה</h2>
 <p style="margin:0 0 20px">${esc(c.name)}<br>
-<a href="mailto:${esc(c.email)}" style="color:#1F2124" dir="ltr">${esc(c.email)}</a>${c.phone ? `<br>
-<a href="tel:${esc(c.phone)}" style="color:#1F2124" dir="ltr">${esc(c.phone)}</a>` : ''}</p>
+<a href="mailto:${esc(c.email)}" style="color:#55534F" dir="ltr">${esc(c.email)}</a>${c.phone ? `<br>
+<a href="tel:${esc(c.phone)}" style="color:#55534F" dir="ltr">${esc(c.phone)}</a>` : ''}</p>
+<h2 style="font-size:16px;margin:0 0 6px">נושא</h2>
+<p style="margin:0 0 20px">${esc(c.subject || '-')}</p>
 <h2 style="font-size:16px;margin:0 0 6px">הודעה</h2>
 <p style="margin:0 0 20px;white-space:pre-wrap">${esc(c.message)}</p>
-<p style="margin:0;color:#3A3D41;font-size:13px" dir="ltr">${esc(pageUrl)}</p>
+<p style="margin:0;color:#6A665F;font-size:13px" dir="ltr">${esc(pageUrl)}</p>
 </div></body></html>`;
 
-  return { subject: `פנייה מהאתר ${id} | ${c.name}`, text, html };
+  return { subject: `פנייה מהאתר ${id} | ${c.subject ? `${c.subject} | ` : ''}${c.name}`, text, html };
 }
 
 async function readBody(request, headers) {
@@ -136,7 +142,7 @@ async function handleContact(request, env, headers) {
     `INSERT INTO contact_messages (id, created_at, sent_at, name, email, phone, message, page_url, ip_hash)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(rid, new Date().toISOString(), sentAt, check.value.name, check.value.email, check.value.phone,
-    check.value.message, pageUrl, ipHash).run();
+    check.value.subject ? `נושא: ${check.value.subject}\n\n${check.value.message}` : check.value.message, pageUrl, ipHash).run();
   try {
     await insert(id);
   } catch {
@@ -145,6 +151,7 @@ async function handleContact(request, env, headers) {
   }
 
   const mail = buildContactEmail({ contact: check.value, request: { id, sentAt, pageUrl } });
+  // Confirmation to the customer goes here once a sending service is chosen.
   try {
     await env.EMAIL.send({
       to: env.QUOTE_TO_EMAIL,
@@ -184,7 +191,9 @@ export default {
 
     const check = validateCustomer({ ...body.customer, consent: body.customer?.consent === true });
     const items = cleanItems(body.items);
-    if (!check.ok || !items) return json({ ok: false, errors: check.errors }, 422, headers);
+    // Delivery choice; requests from the previous site version have none.
+    const ship = body.shipping ? validateShipping(body.shipping) : { ok: true, errors: {}, value: null };
+    if (!check.ok || !items || !ship.ok) return json({ ok: false, errors: { ...check.errors, ...ship.errors } }, 422, headers);
     check.value.notes = check.value.notes.slice(0, NOTES_MAX);
 
     // Rate limit per hashed IP.
@@ -204,7 +213,7 @@ export default {
       `INSERT INTO quote_requests (id, created_at, sent_at, name, email, phone, notes, items_json, page_url, ip_hash)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(rid, new Date().toISOString(), sentAt, check.value.name, check.value.email, check.value.phone,
-      check.value.notes, JSON.stringify(items), pageUrl, ipHash).run();
+      check.value.notes, JSON.stringify(ship.value ? { items, shipping: ship.value } : items), pageUrl, ipHash).run();
     try {
       await insert(id);
     } catch {
@@ -212,8 +221,9 @@ export default {
       await insert(id);
     }
 
-    const q = { customer: check.value, items, request: { id, sentAt, pageUrl } };
+    const q = { customer: check.value, items, shipping: ship.value, request: { id, sentAt, pageUrl } };
     const mail = buildEmail(q);
+    // Confirmation to the customer goes here once a sending service is chosen.
     try {
       await env.EMAIL.send({
         to: env.QUOTE_TO_EMAIL,

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>יצירת קשר | Project21</title>
-  <meta name="description" content="שאלה על מוצר, הזמנה מיוחדת או מתנה לעסק? כתבו לנו ונחזור אליכם.">
+  <title>צור קשר | Project21</title>
+  <meta name="description" content="שאלה על מוצר, הזמנה גדולה למשרד, מתנה לאירוע או סתם רעיון. כתבו לנו ונחזור אליכם תוך 3 ימי עסקים.">
   <link rel="icon" type="image/svg+xml" href="/assets/brand/logo/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/logo/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/logo/favicon-180.png">
@@ -42,17 +42,28 @@
   </header>
   <!-- /p21:header -->
 
-  <main id="main" tabindex="-1" class="container text-page contact-page">
-    <h1>יצירת קשר</h1>
-    <p class="contact-lead">שאלה על מוצר, הזמנה מיוחדת או מתנה לעסק? כתבו לנו ונחזור אליכם.</p>
+  <main id="main" tabindex="-1" class="container contact-page">
+    <div class="contact-grid">
+      <section class="contact-intro" aria-labelledby="contact-title">
+        <h1 id="contact-title">נשמח לשמוע מכם.</h1>
+        <p>שאלה על מוצר, הזמנה גדולה למשרד, מתנה לאירוע או סתם רעיון. כתבו לנו ונחזור אליכם תוך 3 ימי עסקים.</p>
+        <table class="spec-table contact-table">
+          <caption class="visually-hidden">דרכי קשר</caption>
+          <tbody>
+            <tr><th scope="row">אימייל</th><td><a class="ltr" href="mailto:info@project21.net">info@project21.net</a></td></tr>
+            <tr><th scope="row">אינסטגרם</th><td><a class="ltr" href="https://www.instagram.com/project._21/" rel="noopener">@project._21</a></td></tr>
+            <tr><th scope="row">זמן מענה</th><td>עד 3 ימי עסקים</td></tr>
+          </tbody>
+        </table>
+      </section>
 
-    <div class="contact-layout">
-      <section class="contact-form-wrap" aria-labelledby="c-form-title">
+      <section class="contact-form-wrap panel" aria-labelledby="c-form-title">
         <h2 id="c-form-title" class="visually-hidden">טופס יצירת קשר</h2>
 
-        <div class="notice" id="c-sent" role="status" tabindex="-1" hidden>
-          <p>תודה, ההודעה נשלחה. נחזור אליך בהקדם.</p>
-          <p class="small">מספר פנייה: <span class="ltr mono" id="c-sent-id"></span></p>
+        <div class="contact-done" id="c-sent" tabindex="-1" hidden>
+          <h2>תודה.</h2>
+          <p>נחזור אליכם תוך 3 ימי עסקים.</p>
+          <p class="label">מספר פנייה: <bdi class="mono" id="c-sent-id"></bdi></p>
         </div>
 
         <form id="contact-form" novalidate>
@@ -61,31 +72,38 @@
             <input class="input" id="c-name" name="name" type="text" autocomplete="name" aria-describedby="c-name-err" required>
             <p class="error" id="c-name-err" aria-live="polite"></p>
           </div>
-
           <div class="field">
-            <label for="c-email">מייל</label>
-            <input class="input" id="c-email" name="email" type="email" inputmode="email" autocomplete="email" dir="ltr" aria-describedby="c-email-err" required>
-            <p class="error" id="c-email-err" aria-live="polite"></p>
-          </div>
-
-          <div class="field">
-            <label for="c-phone">טלפון <span class="text-secondary">(לא חובה)</span></label>
+            <label for="c-phone">טלפון (לא חובה)</label>
             <input class="input" id="c-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" aria-describedby="c-phone-err">
             <p class="error" id="c-phone-err" aria-live="polite"></p>
           </div>
-
+          <div class="field">
+            <label for="c-email">אימייל</label>
+            <input class="input" id="c-email" name="email" type="email" inputmode="email" autocomplete="email" dir="ltr" aria-describedby="c-email-err" required>
+            <p class="error" id="c-email-err" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="c-subject">נושא</label>
+            <select class="select" id="c-subject" name="subject" aria-describedby="c-subject-err" required>
+              <option value="">בחירת נושא</option>
+              <option>שאלה על מוצר</option>
+              <option>הזמנה למשרד או לעסק</option>
+              <option>הזמנה קיימת</option>
+              <option>שיתוף פעולה</option>
+              <option>אחר</option>
+            </select>
+            <p class="error" id="c-subject-err" aria-live="polite"></p>
+          </div>
           <div class="field">
             <label for="c-message">הודעה</label>
             <textarea class="textarea" id="c-message" name="message" maxlength="2000" rows="6" aria-describedby="c-message-err" required></textarea>
             <p class="error" id="c-message-err" aria-live="polite"></p>
           </div>
-
           <!-- Honeypot: hidden from people, filled only by bots. -->
           <div class="hp" aria-hidden="true">
             <label for="c-company">Company</label>
             <input id="c-company" name="company" type="text" tabindex="-1" autocomplete="off">
           </div>
-
           <div class="field">
             <label class="check">
               <input type="checkbox" id="c-consent" name="consent" aria-describedby="c-consent-err" required>
@@ -93,39 +111,13 @@
             </label>
             <p class="error" id="c-consent-err" aria-live="polite"></p>
           </div>
-
-          <button class="btn btn-primary" type="submit" id="c-submit">שליחת הודעה</button>
-          <div class="notice send-failed" id="c-failed" role="alert" hidden>
+          <button class="btn btn-primary btn-block-mobile" type="submit" id="c-submit">שליחת הודעה</button>
+          <div class="send-failed" id="c-failed" role="alert" hidden>
             <p>ההודעה לא נשלחה. בדקו את החיבור ונסו שוב.</p>
             <p>אפשר גם לכתוב לנו ל־<a class="ltr" href="mailto:info@project21.net">info@project21.net</a>.</p>
           </div>
         </form>
       </section>
-
-      <aside class="contact-direct" aria-labelledby="c-direct-title">
-        <h2 id="c-direct-title">אפשר גם ישירות</h2>
-        <ul class="contact-links">
-          <li>
-            <a class="contact-link" href="mailto:info@project21.net">
-              <svg class="contact-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <rect x="3" y="5.5" width="18" height="13" rx="1" fill="none" stroke="currentColor" stroke-width="1.25"/>
-                <path d="M3.5 6.5 12 13l8.5-6.5" fill="none" stroke="currentColor" stroke-width="1.25"/>
-              </svg>
-              <span class="ltr">info@project21.net</span>
-            </a>
-          </li>
-          <li>
-            <a class="contact-link" href="https://www.instagram.com/project._21/" target="_blank" rel="noopener" aria-label="Project21 באינסטגרם (נפתח בחלון חדש)">
-              <svg class="contact-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="1.25"/>
-                <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.25"/>
-                <circle cx="17.1" cy="6.9" r="1" fill="currentColor"/>
-              </svg>
-              <span class="ltr">@project._21</span>
-            </a>
-          </li>
-        </ul>
-      </aside>
     </div>
   </main>
 

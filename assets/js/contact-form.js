@@ -13,10 +13,11 @@ const fields = {
   name: document.getElementById('c-name'),
   email: document.getElementById('c-email'),
   phone: document.getElementById('c-phone'),
+  subject: document.getElementById('c-subject'),
   message: document.getElementById('c-message'),
   consent: document.getElementById('c-consent'),
 };
-const order = ['name', 'email', 'phone', 'message', 'consent'];
+const order = ['name', 'phone', 'email', 'subject', 'message', 'consent'];
 
 function showError(key, message) {
   const input = fields[key];
@@ -36,7 +37,7 @@ function showError(key, message) {
 }
 
 for (const key of order) {
-  fields[key].addEventListener(key === 'consent' ? 'change' : 'input', () => showError(key, ''));
+  fields[key].addEventListener(key === 'consent' || key === 'subject' ? 'change' : 'input', () => showError(key, ''));
 }
 
 form.addEventListener('submit', async (e) => {
@@ -50,6 +51,8 @@ form.addEventListener('submit', async (e) => {
     name: fields.name.value,
     email: fields.email.value,
     phone: fields.phone.value,
+    subject: fields.subject.value,
+    requireSubject: true,
     message: fields.message.value,
     consent: fields.consent.checked,
   });

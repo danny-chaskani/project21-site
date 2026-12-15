@@ -89,10 +89,15 @@ export function validateContact(input) {
   const message = String(input.message ?? '').trim().slice(0, MESSAGE_MAX);
   if (message.length < 2) errors.message = MESSAGES.message;
   if (input.consent !== true) errors.consent = MESSAGES.consent;
+  // Subject: required on the site (requireSubject); the server accepts a
+  // missing one from the previous site version.
+  const subject = CONTACT_SUBJECTS.includes(input.subject) ? input.subject : '';
+  if (input.requireSubject && !subject) errors.subject = MESSAGES.subject;
   const value = {
     name: String(input.name ?? '').trim().replace(/\s+/g, ' '),
     email: String(input.email ?? '').trim(),
     phone: phone || '',
+    subject,
     message,
   };
   return { ok: Object.keys(errors).length === 0, errors, value };

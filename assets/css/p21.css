@@ -444,26 +444,22 @@ main:focus { outline: none; }
 .thanks-items .product-name { font-size: 18px; }
 
 /* ---------- Contact page ---------- */
-.contact-lead { max-width: 560px; margin: 0 0 32px; }
-.contact-layout { display: grid; gap: 48px; }
-@media (min-width: 900px) { .contact-layout { grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 96px; } }
-.contact-form-wrap .field { max-width: 520px; }
-.contact-form-wrap .check { margin: 0; }
-#c-submit { width: 100%; max-width: 520px; }
-@media (min-width: 900px) { #c-submit { width: auto; min-width: 240px; } }
-#c-submit:disabled { opacity: 0.6; cursor: progress; }
-#c-sent { max-width: 520px; }
-#c-sent p { margin: 0; }
-#c-sent p + p { margin-top: 4px; }
-.contact-direct h2 { margin-top: 0; font-size: 17px; }
-.contact-links { list-style: none; margin: 0; padding: 0; }
-.contact-link {
-  display: inline-flex; align-items: center; gap: 12px; min-height: var(--tap);
-  color: var(--p21-charcoal); text-decoration: none;
+.contact-page { padding-block: 56px 24px; }
+.contact-grid { display: grid; gap: 40px; }
+@media (min-width: 1024px) { .contact-grid { grid-template-columns: 1fr 1fr; gap: 80px; align-items: start; } }
+.contact-intro h1 { margin: 0 0 16px; font-size: 40px; }
+.contact-intro p { margin: 0 0 32px; font-size: 18px; font-weight: 300; }
+.contact-table th { width: 32%; }
+.contact-table a { display: inline-flex; align-items: center; min-height: var(--p21-tap); }
+.contact-form-wrap { padding: 32px 24px; }
+@media (min-width: 1024px) { .contact-form-wrap { padding: 40px; } }
+.contact-form-wrap .field { max-width: none; }
+.select {
+  padding-inline: 12px 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2355534F' stroke-width='1.25'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-size: 12px 8px; background-position: left 12px center;
 }
-.contact-link:hover { color: var(--p21-walnut); }
-.contact-link:hover .ltr { text-decoration: underline; text-underline-offset: 0.2em; }
-.contact-icon { width: 24px; height: 24px; flex: none; }
+.contact-done h2 { margin-top: 0; }
 
 /* ---------- Cookie notice ---------- */
 .cookie-notice {
