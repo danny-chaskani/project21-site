@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Project21</title>
+  <title>Project21 · Objects with an address.</title>
+  <meta name="description" content="חפצי עיצוב מנירוסטה מוברשת לבית ולמשרד, שתוכננו כמו מבנים קטנים, כדי שיהיה להם מקום משלהם.">
   <link rel="icon" type="image/svg+xml" href="/assets/brand/logo/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/logo/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/logo/favicon-180.png">
@@ -12,14 +13,6 @@
   <link rel="stylesheet" href="/assets/css/p21.css">
   <script type="module" src="/assets/js/header.js"></script>
   <script type="module" src="/assets/js/home.js"></script>
-  <style>
-    /* Temporary home layout until stage 2 rebuilds the page. */
-    .hero { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 48svh; padding-block: 48px; }
-    .hero h1 { margin: 0; font-family: var(--p21-font-display); font-weight: 300; font-size: clamp(2.5rem, 8vw, 5.5rem); line-height: 1.02; }
-    .sub { margin: 24px 0 0; font-weight: 300; font-size: clamp(1.25rem, 2.6vw, 1.75rem); line-height: 1.5; }
-    .home-products { width: 100%; max-width: calc(var(--p21-max) + 2 * var(--p21-pad)); margin-inline: auto; padding: 32px var(--p21-pad) 0; }
-    .home-more a { display: inline-flex; align-items: center; min-height: var(--p21-tap); }
-  </style>
 </head>
 <body>
   <a class="skip-link" href="#main">דילוג לתוכן</a>
@@ -50,14 +43,93 @@
   <!-- /p21:header -->
 
   <main id="main" tabindex="-1">
-    <section class="hero">
-      <h1 lang="en" dir="ltr">Objects with an address.</h1>
-      <p class="sub">אביזרי מתכת לבית ולשולחן העבודה.</p>
+    <!-- Hero: no image. Title on one side, text and buttons on the other. -->
+    <section class="hero container" aria-labelledby="hero-title">
+      <h1 class="display hero__title" id="hero-title" lang="en" dir="ltr">Objects<br>with an<br>address.</h1>
+      <div class="hero__text">
+        <p class="hero__lead">חפצי עיצוב מנירוסטה מוברשת לבית ולמשרד, שתוכננו כמו מבנים קטנים, כדי שיהיה להם מקום משלהם.</p>
+        <div class="hero__actions">
+          <a class="btn btn-primary btn-block-mobile" href="#products">למוצרים</a>
+          <a class="btn btn-secondary btn-block-mobile" href="/contact/">צור קשר</a>
+        </div>
+      </div>
     </section>
 
-    <section class="home-products" aria-label="מוצרים">
-      <div id="catalog"></div>
-      <p class="home-more"><a href="/frames/">לכל המסגרות</a></p>
+    <!-- Products: category tabs and to-scale frame cards (home.js) -->
+    <section class="home-section products container" id="products" aria-label="המוצרים">
+      <div id="product-tabs"></div>
+    </section>
+
+    <!-- Material -->
+    <section class="home-section material container" id="material" aria-labelledby="material-title">
+      <div class="material__grid">
+        <div class="material__text paper">
+          <h2 id="material-title">נירוסטה.<br>חומר שנשאר.</h2>
+          <ul class="benefits">
+            <li>
+              <h3>עמידה לאורך שנים</h3>
+              <p>בלי צבע ובלי ציפוי, אז אין מה שיתקלף, ידהה או יחליד בתנאי בית ומשרד רגילים.</p>
+            </li>
+            <li>
+              <h3>יציבה וישרה</h3>
+              <p>גיליון אחד מקופל לאחור בכל קצה. הקיפול נותן לפח קשיחות, כך שהמסגרת נשארת ישרה.</p>
+            </li>
+            <li>
+              <h3>נקייה בתנועה אחת</h3>
+              <p>מטלית לחה מספיקה. בלי חומרי ניקוי מיוחדים ובלי טיפול תקופתי.</p>
+            </li>
+            <li>
+              <h3>חומר שחוזר</h3>
+              <p>נירוסטה ניתנת למיחזור מלא, כך שגם בסוף הדרך החומר לא הולך לאיבוד.</p>
+            </li>
+          </ul>
+        </div>
+        <!-- A close-up photo comes here later. -->
+        <div class="material__surface steel" role="img" aria-label="משטח נירוסטה מוברשת">
+          <span class="material__tag label">נירוסטה מוברשת · תקריב</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- How to order -->
+    <section class="home-section how container" id="how-to-order" aria-labelledby="how-title">
+      <h2 id="how-title">איך מזמינים</h2>
+      <ol class="how__steps">
+        <li class="how__step panel">
+          <span class="how__num mono" aria-hidden="true">01</span>
+          <h3>מוסיפים מוצרים לסל.</h3>
+        </li>
+        <li class="how__step panel">
+          <span class="how__num mono" aria-hidden="true">02</span>
+          <h3>שולחים את הסל כבקשה.</h3>
+          <p>פרטי קשר ומשלוח, אין תשלום באתר.</p>
+        </li>
+        <li class="how__step panel">
+          <span class="how__num mono" aria-hidden="true">03</span>
+          <h3>מקבלים הצעת מחיר תוך 3 ימי עסקים.</h3>
+          <p>עם מחיר, זמן אספקה ועלות משלוח.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Packaging -->
+    <section class="home-section packaging container" id="packaging" aria-labelledby="packaging-title">
+      <div class="packaging__grid">
+        <div class="packaging__text">
+          <h2 id="packaging-title">מהבורג הקטן<br>ועד הקופסה.</h2>
+          <p>אנחנו דואגים לכם מהבורג הקטן ועד השרוול שעוטף את הקופסה. כל מה שצריך כדי לתלות נמצא בפנים, ולא צריך לחפש כלום בארגז הכלים. ואם זו מתנה, היא כבר עטופה.</p>
+          <ul class="packaging__list">
+            <li>המסגרת, עטופה בנייר.</li>
+            <li>בורג לתלייה (במסגרות הגדולות: 2 ברגים).</li>
+            <li>4 מגנטים עגולים להחזקת התמונה.</li>
+            <li>קופסה מובלטת ושרוול נייר.</li>
+          </ul>
+        </div>
+        <!-- PLACEHOLDER: packaging image (CSS 3D box or a photo) — waiting for a decision. -->
+        <div class="packaging__visual paper-oat">
+          <p class="label">מקום לתמונת האריזה</p>
+        </div>
+      </div>
     </section>
   </main>
 

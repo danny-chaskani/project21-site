@@ -1,10 +1,10 @@
 // Project21 — product data access. Every page, the cart and the quote form
 // read products and categories through this module, only from
-// /data/products.json and /data/categories.json. No product data lives in HTML.
+// /data/products.json (products and categories). No product data lives in HTML.
 //
 // Rules:
-// - A product is shown only if status is "live"; products are ordered by `sort`.
-// - A category is shown only if it has at least one live product; ordered by `order`.
+// - A product is shown only if status is "live"; data order (or `sort`).
+// - A category is shown only if it has at least one live product; data order.
 // - price, material, finish and hanging may be null; null is never printed.
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -23,13 +23,45 @@ export function loadConfig() {
   return configPromise;
 }
 
+// The site serves every product's files from one folder with fixed names:
+//   /assets/products/<id>/render-front-800.webp, -1200.webp (and render-back-*),
+//   sketch.png, model.glb, model.usdz, poster.webp, og.jpg
+// products.json names the source files (render PNGs, margins drawing, model,
+// poster); those are converted into this folder when they are delivered.
+const ASSET_DIR = (id) => `/assets/products/${id}`;
+
+function normalize(p, i) {
+  const dir = ASSET_DIR(p.id);
+  return {
+    ...p,
+    slug: p.slug || p.id,
+    sort: p.sort ?? i + 1,
+    source_assets: p.assets,
+    assets: {
+      renders: [`${dir}/render-front.png`, `${dir}/render-back.png`],
+      sketch: `${dir}/sketch.png`,
+      model: `${dir}/model.glb`,
+      poster: `${dir}/poster.webp`,
+    },
+  };
+}
+
+let dataPromise;
+function loadData() {
+  dataPromise ??= fetchJson('/data/products.json');
+  return dataPromise;
+}
+
 let productsPromise;
-/** Live products, ordered by `sort`. */
+/** Live products, in the order of products.json (or by `sort` when given). */
 export function loadProducts() {
   productsPromise ??= (async () => {
-    const list = (await fetchJson('/data/products.json'))
+    const [data, config] = await Promise.all([loadData(), loadConfig()]);
+    const raw = Array.isArray(data) ? data : data.products;
+    const list = raw.map(normalize)
+      .map((p) => ({ ...p, layout_he: p.layout_he || config.layouts?.[p.layout] || '' }))
       .filter((p) => p.status === 'live')
-      .sort((a, b) => (a.sort ?? Infinity) - (b.sort ?? Infinity));
+      .sort((a, b) => a.sort - b.sort);
     warnOnBadData(list);
     return list;
   })();
@@ -37,12 +69,15 @@ export function loadProducts() {
 }
 
 let categoriesPromise;
-/** Categories that have at least one live product, ordered by `order`. */
+/** Categories with at least one live product, in data order, each with its
+    live products count: [{id, collection, label_he, no, count}] */
 export function loadCategories() {
   categoriesPromise ??= (async () => {
-    const [cats, products] = await Promise.all([fetchJson('/data/categories.json'), loadProducts()]);
-    const used = new Set(products.map((p) => p.category));
-    return cats.filter((c) => used.has(c.id)).sort((a, b) => a.order - b.order);
+    const [data, products] = await Promise.all([loadData(), loadProducts()]);
+    const cats = Array.isArray(data) ? [] : (data.categories ?? []);
+    return cats
+      .map((c) => ({ ...c, name: c.label_he, count: products.filter((p) => p.category === c.id).length }))
+      .filter((c) => c.count > 0);
   })();
   return categoriesPromise;
 }

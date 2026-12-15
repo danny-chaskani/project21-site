@@ -233,6 +233,100 @@ main:focus { outline: none; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
+/* ---------- Home ---------- */
+.home-section { padding-block: 72px; }
+@media (min-width: 1024px) { .home-section { padding-block: 112px; } }
+.home-section + .home-section { border-top: 1px solid var(--p21-greige); }
+
+/* Hero: no image. Title left (LTR, three lines), text and buttons right. */
+.hero { display: grid; gap: 32px; padding-block: 56px 72px; grid-template-areas: "title" "text"; }
+.hero__title { grid-area: title; margin: 0; }
+.hero__text { grid-area: text; align-self: end; max-width: 440px; }
+.hero__lead { margin: 0 0 28px; font-size: 18px; line-height: 1.7; font-weight: 300; }
+.hero__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+@media (min-width: 1024px) {
+  .hero { grid-template-columns: 1fr 1fr; grid-template-areas: "text title"; gap: 48px; padding-block: 96px 120px; min-height: 64vh; align-items: end; }
+  .hero__text { padding-bottom: 12px; }
+}
+
+/* Category tabs */
+.cat-tabs { display: flex; gap: 32px; border-bottom: 1px solid var(--p21-greige); overflow-x: auto; scrollbar-width: none; }
+.cat-tabs::-webkit-scrollbar { display: none; }
+.cat-tab {
+  flex: none; min-height: var(--p21-tap); padding: 8px 0; margin-bottom: -1px;
+  font: 400 15px/1.5 var(--p21-font-he); color: var(--p21-text-2);
+  background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap;
+}
+.cat-tab[aria-selected="true"] { color: var(--p21-charcoal); border-bottom-color: var(--p21-charcoal); }
+.cat-tab:focus-visible { outline-offset: -2px; }
+.cat-tabs__collection { font-family: var(--p21-font-display); letter-spacing: 0.04em; }
+
+.collection-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin: 40px 0 32px; }
+.collection-title { display: flex; align-items: baseline; gap: 16px; margin: 0; font-family: var(--p21-font-display); font-weight: 300; }
+.collection-no { font-size: 13px; color: var(--p21-text-2); letter-spacing: 0.08em; }
+.collection-note { margin: 0; }
+
+/* Frame cards: drawings at one scale (--mm px per mm) on a shared baseline */
+.frame-grid {
+  --mm: 0.42px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 16px;
+  margin: 0; padding: 0; list-style: none;
+}
+@media (min-width: 768px) { .frame-grid { --mm: 0.55px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; } }
+@media (min-width: 1024px) { .frame-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.frame-card { display: block; color: inherit; text-decoration: none; }
+.frame-card__stage {
+  display: flex; align-items: flex-end; justify-content: center;
+  height: calc(430 * var(--mm) + 48px); padding: 24px 12px;
+  border-bottom: 1px solid var(--p21-taupe); /* the shared baseline */
+}
+.frame-card:hover .frame-card__name, .frame-card:focus-visible .frame-card__name { text-decoration: underline; text-underline-offset: 0.2em; }
+.frame-card__name { margin: 16px 0 2px; font-size: 18px; text-align: right; }
+.frame-card__size, .frame-card__print { margin: 0; font-size: 13px; color: var(--p21-text-2); }
+.frame-card__size .mono, .frame-card__print .mono { color: var(--p21-charcoal); }
+
+.frame-draw {
+  position: relative; flex: none;
+  width: calc(var(--fw) * var(--mm)); height: calc(var(--fh) * var(--mm));
+  background: var(--p21-steel);
+  box-shadow: 3px 3px 0 0 var(--p21-steel-edge); /* 3px depth line, bottom-right */
+}
+.frame-draw__window {
+  position: absolute;
+  left: calc(var(--wx) * var(--mm)); top: calc(var(--wy) * var(--mm));
+  width: calc(var(--ww) * var(--mm)); height: calc(var(--wh) * var(--mm));
+  background: var(--p21-warm-white);
+  box-shadow: inset 1px 1px 0 var(--p21-steel-edge);
+}
+
+/* Material: brushed steel on one side, paper with four points on the other */
+.material__grid { display: grid; gap: 0; }
+@media (min-width: 1024px) { .material__grid { grid-template-columns: 1fr 1fr; } }
+.material__text { padding: 48px 24px; }
+@media (min-width: 1024px) { .material__text { padding: 72px 64px; } }
+.material__surface { position: relative; min-height: 320px; }
+.material__tag { position: absolute; bottom: 16px; right: 16px; padding: 4px 10px; background: var(--p21-warm-white); color: var(--p21-charcoal); }
+.benefits { display: grid; gap: 32px 40px; margin: 40px 0 0; padding: 0; list-style: none; }
+@media (min-width: 768px) { .benefits { grid-template-columns: 1fr 1fr; } }
+.benefits h3 { margin: 0 0 6px; }
+.benefits p { margin: 0; color: var(--p21-charcoal); }
+
+/* How to order: three cards */
+.how__steps { display: grid; gap: 16px; margin: 40px 0 0; padding: 0; list-style: none; }
+@media (min-width: 768px) { .how__steps { grid-template-columns: repeat(3, 1fr); gap: 24px; } }
+.how__step { padding: 32px 28px; }
+.how__num { display: block; margin-bottom: 24px; font-size: 13px; color: var(--p21-text-2); }
+.how__step h3 { margin: 0 0 6px; }
+.how__step p { margin: 0; color: var(--p21-text-2); }
+
+/* Packaging */
+.packaging__grid { display: grid; gap: 40px; }
+@media (min-width: 1024px) { .packaging__grid { grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; } }
+.packaging__list { margin: 24px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--p21-greige); }
+.packaging__list li { padding-block: 12px; border-bottom: 1px solid var(--p21-greige); }
+.packaging__visual { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; }
+.packaging__visual .label { margin: 0; color: var(--p21-charcoal); background: var(--p21-warm-white); padding: 4px 10px; }
+
 /* =====================================================================
    Page sections below are from the previous design and are rebuilt in
    stages 2–5 (home, product, cart, contact). They use the aliases above.
