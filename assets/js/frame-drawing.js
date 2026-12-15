@@ -1,3 +1,5 @@
+import { windowPos } from './products.js';
+
 // Frame drawing: each LINTEL model drawn in HTML/CSS from panel_mm and
 // window_mm, all at one scale (CSS variable --mm, 0.55px per mm on desktop),
 // standing on a shared baseline so the size differences are visible.
@@ -10,16 +12,8 @@
 // corner (#9FA19E) standing for the 5 mm depth.
 
 export function windowRect(p) {
-  const [W, H] = p.panel_mm;
-  const [w, h] = p.window_mm;
-  switch (p.layout) {
-    case 'top':
-      return { x: (W - w) / 2, y: 24, w, h };
-    case 'corner':
-      return { x: 24, y: H - 24 - h, w, h };
-    default: // standard, strip, square: equal sides and top, bottom 10 mm larger
-      return { x: (W - w) / 2, y: (H - h - 10) / 2, w, h };
-  }
+  const [x, y] = windowPos(p);
+  return { x, y, w: p.window_mm[0], h: p.window_mm[1] };
 }
 
 /** The drawing element (decorative: the card text carries the information). */

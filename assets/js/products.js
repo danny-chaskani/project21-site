@@ -30,6 +30,16 @@ export function loadConfig() {
 // poster); those are converted into this folder when they are delivered.
 const ASSET_DIR = (id) => `/assets/products/${id}`;
 
+// Window position [left, top] in mm, by layout (same rule as the drawings):
+// standard/strip/square: equal sides and top, bottom 10 mm larger;
+// top: 24 mm from top and sides; corner: 24 mm from the left and the bottom.
+export function windowPos(p) {
+  const [W, H] = p.panel_mm, [w, h] = p.window_mm;
+  if (p.layout === 'top') return [(W - w) / 2, 24];
+  if (p.layout === 'corner') return [24, H - 24 - h];
+  return [(W - w) / 2, (H - h - 10) / 2];
+}
+
 function normalize(p, i) {
   const dir = ASSET_DIR(p.id);
   return {
@@ -37,6 +47,7 @@ function normalize(p, i) {
     slug: p.slug || p.id,
     sort: p.sort ?? i + 1,
     source_assets: p.assets,
+    window_pos_mm: p.window_pos_mm ?? windowPos(p),
     assets: {
       renders: [`${dir}/render-front.png`, `${dir}/render-back.png`],
       sketch: `${dir}/sketch.png`,
@@ -94,9 +105,9 @@ function warnOnBadData(list) {
   }
 }
 
-/** Product page URL (existing route; slug equals the old id). */
+/** Product page URL: one static page per model. */
 export function productUrl(p) {
-  return `/frames/item/?id=${encodeURIComponent(p.slug || p.id)}`;
+  return `/lintel/${encodeURIComponent(p.id)}/`;
 }
 
 // ---------- Images ----------

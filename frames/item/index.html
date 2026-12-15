@@ -1,158 +1,19 @@
 <!DOCTYPE html>
+<!-- Old product URL (/frames/item/?id=<id>): forwards to /lintel/<id>/. -->
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>מסגרת מתכת | Project21</title>
-  <meta name="description" content="">
-  <meta property="og:type" content="product">
-  <meta property="og:site_name" content="Project21">
-  <meta property="og:title" content="">
-  <meta property="og:description" content="">
-  <meta property="og:image" content="">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <link rel="icon" type="image/svg+xml" href="/assets/brand/logo/favicon.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/logo/favicon-32.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/logo/favicon-180.png">
-  <link rel="manifest" href="/site.webmanifest">
-  <link rel="stylesheet" href="/assets/brand/p21-tokens.css">
-  <link rel="stylesheet" href="/assets/css/p21.css">
-  <link rel="stylesheet" href="/viewer/p21-viewer.css">
-  <link rel="stylesheet" href="/viewer/p21-wall.css">
-  <!-- 3D: loaded only on product pages, from the site (no CDN). -->
-  <script type="module" src="/vendor/model-viewer.min.js"></script>
-  <script type="module" src="/viewer/p21-viewer.js"></script>
-  <script type="module" src="/assets/js/header.js"></script>
-  <script type="module" src="/assets/js/item.js"></script>
+  <title>Project21</title>
+  <meta name="robots" content="noindex">
+  <script>
+    (function () {
+      var id = new URLSearchParams(location.search).get('id') || '';
+      location.replace(/^[a-z0-9-]+$/.test(id) ? '/lintel/' + id + '/' : '/#products');
+    })();
+  </script>
 </head>
 <body>
-  <a class="skip-link" href="#main">דילוג לתוכן</a>
-  <!-- p21:header -->
-  <header class="site-header">
-    <div class="container site-header__bar">
-      <a class="site-logo" href="/"><img src="/assets/brand/logo/project21-logo.svg" width="163" height="18" alt="Project21, לדף הבית"></a>
-      <nav class="site-nav" id="site-nav" aria-label="ראשי">
-        <ul>
-          <li><a href="/#products">המוצרים</a></li>
-          <li><a href="/#material">החומר</a></li>
-          <li><a href="/#packaging">האריזה</a></li>
-          <li><a href="/#how-to-order">איך מזמינים</a></li>
-          <li><a href="/contact/">צור קשר</a></li>
-        </ul>
-      </nav>
-      <a class="cart-link" href="/cart/" aria-label="לסל">
-        <svg class="cart-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 8.5h15l-1 12h-13l-1-12Z" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="M8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5" fill="none" stroke="currentColor" stroke-width="1.25"/></svg>
-        <span class="cart-label">סל</span>
-        <span class="cart-count" hidden></span>
-      </a>
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="תפריט">
-        <svg class="icon-open" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M2 5h16M2 10h16M2 15h16" fill="none" stroke="currentColor" stroke-width="1.25"/></svg>
-        <svg class="icon-close" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 4l12 12M16 4L4 16" fill="none" stroke="currentColor" stroke-width="1.25"/></svg>
-      </button>
-    </div>
-  </header>
-  <!-- /p21:header -->
-
-  <main id="main" tabindex="-1" class="container" hidden>
-    <div class="product grid-12">
-      <!-- Media: segmented control, one 4:5 stage, thumbnails -->
-      <section class="product-media" aria-label="תצוגת המוצר">
-        <div class="segmented" role="tablist" aria-label="תצוגה">
-          <button type="button" role="tab" id="mode-3d" data-mode="3d" aria-controls="stage">הדמיה 3D</button>
-          <button type="button" role="tab" id="mode-sketch" data-mode="sketch" aria-controls="stage">שרטוט</button>
-          <button type="button" role="tab" id="mode-side" data-mode="side" aria-controls="stage" hidden>זה לצד זה</button>
-        </div>
-
-        <div class="stage" id="stage" role="tabpanel" data-mode="3d">
-          <div class="layer layer-sketch"><img id="sketch" alt=""></div>
-          <div class="layer layer-3d"><div id="viewer"></div></div>
-          <div class="layer layer-render"><img id="render" alt=""></div>
-        </div>
-
-        <div class="thumbs" id="thumbs" role="group" aria-label="תמונות"></div>
-
-        <!-- On your wall: AR on phones, a photo of the wall anywhere -->
-        <div class="on-wall" id="on-wall" aria-labelledby="on-wall-title">
-          <h2 class="on-wall__title" id="on-wall-title">איך זה ייראה אצלך</h2>
-          <div class="on-wall__actions">
-            <button type="button" class="btn btn-secondary" id="ar-btn" hidden>לראות על הקיר במצלמה</button>
-            <button type="button" class="btn btn-secondary" id="wall-btn">למקם על תמונה של הקיר</button>
-          </div>
-          <div class="on-wall__qr" id="ar-qr" hidden>
-            <div class="on-wall__qr-code" id="ar-qr-code" role="img" aria-label="קוד QR לעמוד הזה"></div>
-            <p class="small text-secondary">סורקים בטלפון ורואים את המסגרת על הקיר דרך המצלמה, בגודל אמיתי.</p>
-          </div>
-          <p class="small text-secondary on-wall__note" id="ar-note" role="status"></p>
-        </div>
-      </section>
-
-      <!-- Info -->
-      <div class="product-info">
-        <h1 class="product-title product-name" lang="en" dir="ltr" id="name"></h1>
-        <p class="sku" id="sku"></p>
-        <p class="price-line" id="price"></p>
-        <p class="product-desc" id="desc"></p>
-        <p class="product-tags" id="tags"></p>
-
-        <form id="add-form" novalidate>
-          <div class="field qty-field">
-            <label for="qty">כמות</label>
-            <select class="select" id="qty" name="qty"></select>
-          </div>
-
-          <label class="check">
-            <input type="checkbox" id="gift" name="gift" aria-controls="gift-message-field" aria-expanded="false">
-            <span>לארוז כמתנה? נוסיף שרוול, רצועה וכרטיס עם הברכה שלך.</span>
-          </label>
-
-          <div class="field" id="gift-message-field" hidden>
-            <label for="gift-message">ברכה</label>
-            <textarea class="textarea" id="gift-message" name="giftMessage" maxlength="200" aria-describedby="gift-count"></textarea>
-            <p class="small text-secondary" id="gift-count"><span class="ltr" id="gift-count-n">0/200</span></p>
-          </div>
-
-          <button class="btn btn-primary add-btn" type="submit">הוספה לסל</button>
-          <p class="added-note" id="added" role="status" aria-live="polite"></p>
-        </form>
-
-        <div class="accordions" id="accordions"></div>
-      </div>
-    </div>
-
-    <section class="more" id="more" aria-labelledby="more-title" hidden>
-      <h2 id="more-title">עוד מהסדרה</h2>
-      <ul class="grid" id="more-grid"></ul>
-    </section>
-  </main>
-
-  <!-- p21:footer -->
-  <footer class="site-footer">
-    <div class="container site-footer__grid">
-      <div class="footer-brand">
-        <img src="/assets/brand/logo/project21-logo.svg" width="145" height="16" alt="Project21">
-        <p class="footer-slogan" lang="en">OBJECTS<br>WITH AN<br>ADDRESS.</p>
-      </div>
-      <div class="footer-col">
-        <h2 class="footer-title"><a href="/contact/">יצירת קשר</a></h2>
-        <ul class="footer-list">
-          <li><a class="ltr" href="mailto:info@project21.net">info@project21.net</a></li>
-          <li><a class="ltr" href="https://www.instagram.com/project._21/" rel="noopener">@project._21</a></li>
-        </ul>
-      </div>
-      <div class="footer-col">
-        <h2 class="footer-title">הזמנות</h2>
-        <p>בקשה להצעת מחיר דרך האתר · מענה תוך 3 ימי עסקים</p>
-      </div>
-    </div>
-    <div class="container">
-      <nav class="footer-legal" aria-label="מידע">
-        <a href="/privacy/">מדיניות פרטיות</a>
-        <a href="/privacy/#cookies">עוגיות ואחסון</a>
-        <a href="/accessibility/">הצהרת נגישות</a>
-      </nav>
-    </div>
-  </footer>
-  <!-- /p21:footer -->
+  <p><a href="/#products">למוצרים</a></p>
 </body>
 </html>
