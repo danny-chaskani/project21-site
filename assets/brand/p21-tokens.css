@@ -1,15 +1,44 @@
-/* Project21 brand tokens – source: Project21 Brand Book 1.0 */
-@font-face{font-family:'Plex Hebrew';src:url(/assets/brand/fonts/IBMPlexSansHebrew-Light.ttf) format('truetype');font-weight:300;font-display:swap}
-@font-face{font-family:'Plex Hebrew';src:url(/assets/brand/fonts/IBMPlexSansHebrew-Regular.ttf) format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:'Plex Hebrew';src:url(/assets/brand/fonts/IBMPlexSansHebrew-Medium.ttf) format('truetype');font-weight:500;font-display:swap}
-@font-face{font-family:'Jost';src:url('/assets/brand/fonts/Jost[wght].ttf') format('truetype');font-weight:100 900;font-display:swap}
-@font-face{font-family:'Plex Mono';src:url(/assets/brand/fonts/IBMPlexMono-Regular.ttf) format('truetype');font-weight:400;font-display:swap}
-:root{
-  --p21-charcoal:#1F2124; --p21-graphite:#3A3D41; --p21-steel:#8B8F93; --p21-silver:#C7CACC;
-  --p21-mist:#EEEFEC; --p21-paper:#F8F8F6; --p21-stone:#D9D5CE; --p21-walnut:#6E5543;
-  --p21-font-he:'Plex Hebrew','Arial Hebrew',Arial,sans-serif;
-  --p21-font-lat:'Jost','Helvetica Neue',Arial,sans-serif;
-  --p21-font-mono:'Plex Mono','Courier New',monospace;
-  --p21-radius-ui:2px; --p21-control-h:48px;
-  --p21-max:1280px; --p21-gutter:24px; --p21-margin:clamp(20px,8vw,96px);
+/* Project21 design tokens — website build (December 2026).
+   Single source for colours, fonts and layout values. */
+
+/* ---------- Fonts: local, SIL OFL 1.1 (licences next to the files) ---------- */
+@font-face { font-family: 'IBM Plex Sans Hebrew'; src: url(/assets/brand/fonts/IBMPlexSansHebrew-Light.woff2) format('woff2'); font-weight: 300; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans Hebrew'; src: url(/assets/brand/fonts/IBMPlexSansHebrew-Regular.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans Hebrew'; src: url(/assets/brand/fonts/IBMPlexSansHebrew-Medium.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+/* Variable fonts: one file covers 300–500. */
+@font-face { font-family: 'Red Hat Display'; src: url(/assets/brand/fonts/RedHatDisplay-Variable.woff2) format('woff2'); font-weight: 300 500; font-display: swap; }
+@font-face { font-family: 'Red Hat Mono'; src: url(/assets/brand/fonts/RedHatMono-Variable.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+
+:root {
+  /* ---------- Colours ---------- */
+  --p21-warm-white: #F7F5F0;   /* page background */
+  --p21-ivory: #F0EDE5;        /* panels, forms, cards */
+  --p21-oat: #E6DFD3;          /* complementary surfaces */
+  --p21-sand: #DCD3C5;
+  --p21-greige: #D2CEC5;       /* rules and field borders */
+  --p21-taupe: #B8B0A3;        /* rules and details — never text */
+  --p21-silver: #C9CBC8;       /* stainless — never text */
+  --p21-charcoal: #55534F;     /* all text, primary button */
+  --p21-text-2: #6A665F;       /* secondary text — only on warm-white or ivory */
+  --p21-steel: linear-gradient(135deg, #D2D4D1 0%, #BFC1BE 48%, #CACCC9 100%); /* brushed stainless, no stripes */
+  --p21-steel-edge: #9FA19E;   /* 3px depth line on drawn frames */
+
+  /* ---------- Fonts ---------- */
+  --p21-font-he: 'IBM Plex Sans Hebrew', Arial, sans-serif;
+  --p21-font-display: 'Red Hat Display', 'Helvetica Neue', Arial, sans-serif;
+  --p21-font-mono: 'Red Hat Mono', 'Courier New', monospace;
+
+  /* ---------- Paper textures (cards, material panel, packaging) ---------- */
+  --p21-paper-ivory: url(/assets/brand/textures/paper-ivory.webp);
+  --p21-paper-oat: url(/assets/brand/textures/paper-oat.webp);
+  --p21-paper-size: 560px;
+
+  /* ---------- Layout ---------- */
+  --p21-max: 1280px;
+  --p21-pad: 20px;             /* side padding: 20px mobile, 48px desktop */
+  --p21-control-h: 48px;       /* buttons */
+  --p21-field-h: 46px;         /* text fields */
+  --p21-tap: 44px;             /* minimum touch target */
+  --p21-logo-h: 18px;          /* header logo height on desktop */
 }
+@media (min-width: 1024px) { :root { --p21-pad: 48px; } }

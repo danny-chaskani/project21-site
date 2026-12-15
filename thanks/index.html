@@ -4,8 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>הבקשה התקבלה | Project21</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/brand/logo/p21-favicon.svg">
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/logo/p21-favicon-180.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/logo/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/logo/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/logo/favicon-180.png">
   <link rel="manifest" href="/site.webmanifest">
   <link rel="stylesheet" href="/assets/brand/p21-tokens.css">
   <link rel="stylesheet" href="/assets/css/p21.css">
@@ -14,13 +15,31 @@
 </head>
 <body>
   <a class="skip-link" href="#main">דילוג לתוכן</a>
-  <div class="container">
-    <header class="site-header">
-      <a class="logo-link" href="/"><img class="logo" src="/assets/brand/logo/p21-horizontal-charcoal.svg" width="382" height="100" alt="Project21"></a>
-      <div data-cart-slot></div>
-    </header>
-  </div>
-  <hr class="rule">
+  <!-- p21:header -->
+  <header class="site-header">
+    <div class="container site-header__bar">
+      <a class="site-logo" href="/"><img src="/assets/brand/logo/project21-logo.svg" width="163" height="18" alt="Project21, לדף הבית"></a>
+      <nav class="site-nav" id="site-nav" aria-label="ראשי">
+        <ul>
+          <li><a href="/#products">המוצרים</a></li>
+          <li><a href="/#material">החומר</a></li>
+          <li><a href="/#packaging">האריזה</a></li>
+          <li><a href="/#how-to-order">איך מזמינים</a></li>
+          <li><a href="/contact/">צור קשר</a></li>
+        </ul>
+      </nav>
+      <a class="cart-link" href="/cart/" aria-label="לסל">
+        <svg class="cart-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 8.5h15l-1 12h-13l-1-12Z" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="M8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5" fill="none" stroke="currentColor" stroke-width="1.25"/></svg>
+        <span class="cart-label">סל</span>
+        <span class="cart-count" hidden></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="תפריט">
+        <svg class="icon-open" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M2 5h16M2 10h16M2 15h16" fill="none" stroke="currentColor" stroke-width="1.25"/></svg>
+        <svg class="icon-close" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 4l12 12M16 4L4 16" fill="none" stroke="currentColor" stroke-width="1.25"/></svg>
+      </button>
+    </div>
+  </header>
+  <!-- /p21:header -->
 
   <main id="main" tabindex="-1" class="container text-page">
     <h1>הבקשה התקבלה.</h1>
@@ -29,14 +48,33 @@
     <a class="btn btn-secondary" href="/frames/">לכל המסגרות</a>
   </main>
 
-  <footer class="container site-footer">
-    <nav class="footer-nav" aria-label="קישורים">
-      <a href="/contact/">יצירת קשר</a>
-      <a href="/privacy/">מדיניות פרטיות</a>
-      <a href="/privacy/#cookies">עוגיות ואחסון</a>
-      <a href="/accessibility/">הצהרת נגישות</a>
-    </nav>
-    <p class="ltr-block" dir="ltr">project21.net</p>
+  <!-- p21:footer -->
+  <footer class="site-footer">
+    <div class="container site-footer__grid">
+      <div class="footer-brand">
+        <img src="/assets/brand/logo/project21-logo.svg" width="145" height="16" alt="Project21">
+        <p class="footer-slogan" lang="en">OBJECTS<br>WITH AN<br>ADDRESS.</p>
+      </div>
+      <div class="footer-col">
+        <h2 class="footer-title"><a href="/contact/">יצירת קשר</a></h2>
+        <ul class="footer-list">
+          <li><a class="ltr" href="mailto:info@project21.net">info@project21.net</a></li>
+          <li><a class="ltr" href="https://www.instagram.com/project._21/" rel="noopener">@project._21</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2 class="footer-title">הזמנות</h2>
+        <p>בקשה להצעת מחיר דרך האתר · מענה תוך 3 ימי עסקים</p>
+      </div>
+    </div>
+    <div class="container">
+      <nav class="footer-legal" aria-label="מידע">
+        <a href="/privacy/">מדיניות פרטיות</a>
+        <a href="/privacy/#cookies">עוגיות ואחסון</a>
+        <a href="/accessibility/">הצהרת נגישות</a>
+      </nav>
+    </div>
   </footer>
+  <!-- /p21:footer -->
 </body>
 </html>
