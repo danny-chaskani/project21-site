@@ -115,7 +115,7 @@ main:focus { outline: none; }
 }
 /* One primary button per screen */
 .btn-primary { background: var(--p21-charcoal); color: var(--p21-warm-white); border-color: var(--p21-charcoal); }
-.btn-primary:hover { background: #4A4845; border-color: #4A4845; color: var(--p21-warm-white); }
+.btn-primary:hover { color: var(--p21-warm-white); text-decoration: underline; text-underline-offset: 0.2em; }
 .btn-secondary { background: transparent; color: var(--p21-charcoal); border-color: var(--p21-taupe); }
 .btn-secondary:hover { border-color: var(--p21-charcoal); color: var(--p21-charcoal); }
 .btn-small { min-height: var(--p21-tap); padding: 0 16px; }
