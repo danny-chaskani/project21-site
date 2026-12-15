@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>הסל שלך | Project21</title>
+  <title>הסל | Project21</title>
+  <meta name="description" content="הסל של Project21: שולחים את המוצרים כבקשה להצעת מחיר. אין תשלום באתר.">
+  <meta name="robots" content="noindex">
   <link rel="icon" type="image/svg+xml" href="/assets/brand/logo/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/logo/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/logo/favicon-180.png">
@@ -12,7 +14,6 @@
   <link rel="stylesheet" href="/assets/css/p21.css">
   <script type="module" src="/assets/js/header.js"></script>
   <script type="module" src="/assets/js/cart-page.js"></script>
-  <script type="module" src="/assets/js/quote-form.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">דילוג לתוכן</a>
@@ -43,75 +44,107 @@
   <!-- /p21:header -->
 
   <main id="main" tabindex="-1" class="container cart-page">
-    <div class="page-head">
-      <h1>הסל שלך</h1>
-    </div>
-
+    <h1 class="cart-title">הסל</h1>
     <p class="notice" id="notice" role="status" hidden></p>
 
-    <div id="empty" hidden>
-      <p>הסל עדיין ריק. אפשר להתחיל מהמסגרות.</p>
-      <a class="btn btn-secondary" href="/frames/">לכל המסגרות</a>
+    <!-- Sent: shown in place of the cart -->
+    <div class="cart-done panel" id="done" hidden tabindex="-1">
+      <h2>תודה.</h2>
+      <p>נחזור אליכם עם הצעת מחיר תוך 3 ימי עסקים.</p>
+      <p class="label" id="done-id"></p>
     </div>
 
-    <div id="filled" hidden>
-      <ul class="cart-lines" id="lines"></ul>
+    <form class="cart-layout" id="cart-form" novalidate>
+      <div class="cart-main">
+        <!-- Items -->
+        <section aria-labelledby="items-title">
+          <h2 class="cart-h2" id="items-title">פריטים</h2>
+          <ul class="cart-lines" id="lines"></ul>
+          <div class="cart-empty" id="empty" hidden>
+            <p>הסל ריק.</p>
+            <a href="/#products">לבחירת מוצרים</a>
+          </div>
+        </section>
 
-      <div class="cart-summary">
-        <p id="count"></p>
-        <p class="small text-secondary" id="estimate" hidden></p>
-        <button class="btn btn-primary" type="button" id="request" aria-controls="quote" aria-expanded="false">בקשת הצעת מחיר</button>
+        <!-- Delivery -->
+        <fieldset class="cart-fieldset" id="shipping">
+          <legend class="cart-h2">משלוח</legend>
+          <label class="check"><input type="radio" name="method" value="delivery" checked> <span>משלוח עד הבית</span></label>
+          <label class="check"><input type="radio" name="method" value="pickup"> <span>איסוף עצמי · נתאם איתכם מקום ושעה</span></label>
+          <div class="address" id="address">
+            <div class="field">
+              <label for="f-street">כתובת (רחוב ומספר)</label>
+              <input class="input" id="f-street" name="street" autocomplete="address-line1" aria-describedby="f-street-err" required>
+              <p class="error" id="f-street-err" aria-live="polite"></p>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="f-city">עיר</label>
+                <input class="input" id="f-city" name="city" autocomplete="address-level2" aria-describedby="f-city-err" required>
+                <p class="error" id="f-city-err" aria-live="polite"></p>
+              </div>
+              <div class="field">
+                <label for="f-zip">מיקוד</label>
+                <input class="input" id="f-zip" name="zip" inputmode="numeric" autocomplete="postal-code" dir="ltr" maxlength="8" aria-describedby="f-zip-err" required>
+                <p class="error" id="f-zip-err" aria-live="polite"></p>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Contact details -->
+        <fieldset class="cart-fieldset">
+          <legend class="cart-h2">פרטי קשר</legend>
+          <div class="field">
+            <label for="f-name">שם מלא</label>
+            <input class="input" id="f-name" name="name" autocomplete="name" aria-describedby="f-name-err" required>
+            <p class="error" id="f-name-err" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="f-phone">טלפון</label>
+            <input class="input" id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" aria-describedby="f-phone-err" required>
+            <p class="error" id="f-phone-err" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="f-email">אימייל</label>
+            <input class="input" id="f-email" name="email" type="email" inputmode="email" autocomplete="email" dir="ltr" aria-describedby="f-email-err" required>
+            <p class="error" id="f-email-err" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="f-notes">הערות (לא חובה)</label>
+            <textarea class="textarea" id="f-notes" name="notes" maxlength="500"></textarea>
+          </div>
+          <!-- Honeypot: hidden from people, filled only by bots. -->
+          <div class="hp" aria-hidden="true">
+            <label for="f-company">Company</label>
+            <input id="f-company" name="company" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" id="f-consent" name="consent" aria-describedby="f-consent-err" required>
+              <span>אני מסכים/ה שתיצרו איתי קשר לגבי הבקשה הזו. <a href="/privacy/">מדיניות פרטיות</a></span>
+            </label>
+            <p class="error" id="f-consent-err" aria-live="polite"></p>
+          </div>
+        </fieldset>
       </div>
-    </div>
 
-    <!-- Quote request form: on the same page, under the cart. -->
-    <section id="quote" class="quote" aria-labelledby="quote-title" hidden>
-      <h2 id="quote-title">בקשת הצעת מחיר</h2>
-      <form id="quote-form" novalidate>
-        <div class="field">
-          <label for="q-name">שם מלא</label>
-          <input class="input" id="q-name" name="name" type="text" autocomplete="name" aria-describedby="q-name-err" required>
-          <p class="error" id="q-name-err" aria-live="polite"></p>
-        </div>
-
-        <div class="field">
-          <label for="q-email">מייל</label>
-          <input class="input" id="q-email" name="email" type="email" inputmode="email" autocomplete="email" dir="ltr" aria-describedby="q-email-err" required>
-          <p class="error" id="q-email-err" aria-live="polite"></p>
-        </div>
-
-        <div class="field">
-          <label for="q-phone">טלפון</label>
-          <input class="input" id="q-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" aria-describedby="q-phone-err" required>
-          <p class="error" id="q-phone-err" aria-live="polite"></p>
-        </div>
-
-        <div class="field">
-          <label for="q-notes">הערות</label>
-          <textarea class="textarea" id="q-notes" name="notes" maxlength="500"></textarea>
-        </div>
-
-        <!-- Honeypot: hidden from people, filled only by bots. -->
-        <div class="hp" aria-hidden="true">
-          <label for="q-company">Company</label>
-          <input id="q-company" name="company" type="text" tabindex="-1" autocomplete="off">
-        </div>
-
-        <div class="field">
-          <label class="check">
-            <input type="checkbox" id="q-consent" name="consent" aria-describedby="q-consent-err" required>
-            <span>אני מסכים/ה שתיצרו איתי קשר לגבי הבקשה הזו. <a href="/privacy/">מדיניות פרטיות</a></span>
-          </label>
-          <p class="error" id="q-consent-err" aria-live="polite"></p>
-        </div>
-
-        <button class="btn btn-primary" type="submit" id="q-submit">שליחת בקשה</button>
-        <div class="notice send-failed" id="q-failed" role="alert" hidden>
-          <p>הבקשה לא נשלחה. בדקו את החיבור ונסו שוב.</p>
+      <!-- Summary -->
+      <aside class="cart-summary panel" aria-labelledby="summary-title">
+        <h2 class="cart-h2" id="summary-title">סיכום</h2>
+        <dl class="summary-list">
+          <div><dt>פריטים</dt><dd id="sum-count" class="mono">0</dd></div>
+          <div><dt>משלוח</dt><dd id="sum-method">משלוח עד הבית</dd></div>
+          <div><dt>מחיר</dt><dd>יופיע בהצעה</dd></div>
+        </dl>
+        <button class="btn btn-primary cart-submit" type="submit" id="submit">שליחת בקשה להצעת מחיר</button>
+        <p class="small text-secondary">אין תשלום באתר ואין התחייבות. נחזור אליכם תוך 3 ימי עסקים עם מחיר, זמן אספקה ועלות משלוח.</p>
+        <div class="send-failed" id="failed" role="alert" hidden>
+          <p>הבקשה לא נשלחה. הסל נשמר, אפשר לנסות שוב.</p>
           <p>אפשר גם לכתוב לנו ל־<a class="ltr" href="mailto:info@project21.net">info@project21.net</a>.</p>
         </div>
-      </form>
-    </section>
+      </aside>
+    </form>
   </main>
 
   <!-- p21:footer -->

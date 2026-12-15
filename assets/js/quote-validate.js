@@ -11,7 +11,31 @@ export const MESSAGES = {
   consent: 'צריך לאשר יצירת קשר כדי שנוכל לחזור אליך.',
   message: 'צריך לכתוב הודעה.',
   phoneOptional: 'מספר הטלפון לא נראה תקין. אפשר לכתוב 050-1234567, או להשאיר ריק.',
+  street: 'צריך רחוב ומספר בית.',
+  city: 'צריך עיר.',
+  zip: 'מיקוד צריך להכיל 7 ספרות.',
+  subject: 'צריך לבחור נושא.',
 };
+
+export const SHIPPING_METHODS = ['delivery', 'pickup'];
+export const CONTACT_SUBJECTS = ['שאלה על מוצר', 'הזמנה למשרד או לעסק', 'הזמנה קיימת', 'שיתוף פעולה', 'אחר'];
+
+/** Delivery needs street and number, city and a 7-digit postcode; pickup needs nothing.
+    Returns {ok, errors, value}. */
+export function validateShipping(input = {}) {
+  const errors = {};
+  const method = SHIPPING_METHODS.includes(input.method) ? input.method : 'delivery';
+  const street = String(input.street ?? '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  const city = String(input.city ?? '').trim().replace(/\s+/g, ' ').slice(0, 60);
+  const zip = String(input.zip ?? '').replace(/\s+/g, '');
+  if (method === 'delivery') {
+    if (street.length < 3 || !/\d/.test(street)) errors.street = MESSAGES.street;
+    if (city.length < 2) errors.city = MESSAGES.city;
+    if (!/^\d{7}$/.test(zip)) errors.zip = MESSAGES.zip;
+  }
+  const value = method === 'delivery' ? { method, street, city, zip } : { method };
+  return { ok: Object.keys(errors).length === 0, errors, value };
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 

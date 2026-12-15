@@ -1,7 +1,10 @@
-// Cart page: lines, quantities, gift options, summary. The quote request form
-// (stage 6) opens on this same page, under the cart.
-import { loadProducts, cardImage, productUrl } from './products.js';
-import { getCart, updateItem, removeItem, reconcile, CART_EVENT, QTY_MIN, QTY_MAX, GIFT_MAX } from './cart.js';
+// Cart page (/cart/): items, delivery or pickup, contact details, summary,
+// and sending the cart as a quote request. Nothing is paid on the site.
+// Personal details are never stored in the browser or put in a URL.
+import { loadProducts, productUrl, cardImage } from './products.js';
+import { getCart, setQty, removeItem, clearCart, reconcile, storageAvailable, CART_EVENT, QTY_MIN, QTY_MAX } from './cart.js';
+import { validateCustomer, validateShipping, requestId } from './quote-validate.js';
+import { submitQuote } from './quote-api.js';
 
 const $ = (sel) => document.querySelector(sel);
 const el = (tag, props = {}, ...children) => {
@@ -12,103 +15,139 @@ const el = (tag, props = {}, ...children) => {
 
 const products = await loadProducts();
 const byId = new Map(products.map((p) => [p.id, p]));
+const form = $('#cart-form');
+const notice = $('#notice');
 
-// Items whose product became draft or was deleted are dropped, with a notice.
+// Models that are no longer on the site leave the cart, with a short note.
 const removed = reconcile(products);
-if (removed) {
-  const notice = $('#notice');
-  notice.textContent = removed === 1
-    ? 'פריט אחד כבר לא זמין והוסר מהסל.'
-    : `${removed} פריטים כבר לא זמינים והוסרו מהסל.`;
-  notice.hidden = false;
-}
+const notes = [];
+if (removed) notes.push(removed === 1 ? 'פריט אחד כבר לא זמין והוסר מהסל.' : `${removed} פריטים כבר לא זמינים והוסרו מהסל.`);
+if (!storageAvailable()) notes.push('הדפדפן לא שומר את הסל, אז הוא יישאר רק בדף הזה.');
+if (notes.length) { notice.textContent = notes.join(' '); notice.hidden = false; }
 
-const ils = new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS', maximumFractionDigits: 0 });
-
-function lineView(item, index) {
+// ---------- Items ----------
+function line(item) {
   const p = byId.get(item.id);
   const img = cardImage(p);
   const href = productUrl(p);
-  const uid = `l${index}`;
+  const qtyId = `qty-${p.id}`;
 
   const thumb = el('a', { className: 'line-thumb', href, tabIndex: -1 },
-    el('img', { src: img?.src ?? '', width: 800, height: 940, alt: '', decoding: 'async', loading: 'lazy' }));
+    el('img', { src: img?.src ?? '', width: 800, height: 940, alt: '', loading: 'lazy', decoding: 'async' }));
   thumb.setAttribute('aria-hidden', 'true');
 
-  const name = el('a', { className: 'line-name product-name', href, textContent: p.name, lang: 'en', dir: 'ltr' });
-  const sku = el('p', { className: 'sku', textContent: p.sku });
+  const name = el('a', { className: 'line-name model-name', href, textContent: p.name, lang: 'en', dir: 'ltr' });
+  const meta = el('p', { className: 'line-meta' },
+    el('bdi', { className: 'mono', textContent: `${p.panel_mm[0]} × ${p.panel_mm[1]}` }), ' מ״מ · ',
+    el('bdi', { className: 'mono', textContent: p.sku }));
 
-  const qty = el('select', { className: 'select', id: `${uid}-qty` });
-  for (let n = QTY_MIN; n <= QTY_MAX; n++) qty.append(el('option', { value: String(n), textContent: String(n), selected: n === item.qty }));
-  qty.addEventListener('change', () => updateItem(index, { qty: Number(qty.value) }));
+  const minus = el('button', { type: 'button', className: 'qty__btn', textContent: '−' });
+  minus.setAttribute('aria-label', `הפחתת כמות של ${p.name}`);
+  const plus = el('button', { type: 'button', className: 'qty__btn', textContent: '+' });
+  plus.setAttribute('aria-label', `הוספת כמות של ${p.name}`);
+  const input = el('input', { className: 'qty__input mono', id: qtyId, type: 'number', inputMode: 'numeric', min: QTY_MIN, max: QTY_MAX, value: item.qty });
+  input.setAttribute('aria-label', `כמות של ${p.name}`);
+  minus.disabled = item.qty <= QTY_MIN;
+  plus.disabled = item.qty >= QTY_MAX;
+  minus.addEventListener('click', () => setQty(p.id, item.qty - 1));
+  plus.addEventListener('click', () => setQty(p.id, item.qty + 1));
+  input.addEventListener('change', () => setQty(p.id, input.value));
 
   const remove = el('button', { type: 'button', className: 'btn btn-secondary btn-small', textContent: 'הסרה' });
   remove.setAttribute('aria-label', `הסרה של ${p.name}`);
-  remove.addEventListener('click', () => removeItem(index));
-
-  const gift = el('input', { type: 'checkbox', id: `${uid}-gift`, checked: item.gift });
-  gift.addEventListener('change', () => updateItem(index, { gift: gift.checked, giftMessage: gift.checked ? item.giftMessage : '' }));
-
-  const giftBlock = el('div', { className: 'line-gift' },
-    el('label', { className: 'check' }, gift, el('span', { textContent: 'לארוז כמתנה? נוסיף שרוול, רצועה וכרטיס עם הברכה שלך.' })));
-
-  if (item.gift) {
-    const msg = el('textarea', { className: 'textarea', id: `${uid}-msg`, maxLength: GIFT_MAX, value: item.giftMessage });
-    // Save when the field is left, so typing is never interrupted by a re-render.
-    msg.addEventListener('change', () => updateItem(index, { giftMessage: msg.value.trim() }));
-    giftBlock.append(el('div', { className: 'field' }, el('label', { htmlFor: msg.id, textContent: 'ברכה' }), msg));
-  }
+  remove.addEventListener('click', () => removeItem(p.id));
 
   return el('li', { className: 'cart-line' },
     thumb,
-    el('div', { className: 'line-info' }, name, sku),
-    el('div', { className: 'line-controls' },
-      el('div', { className: 'field qty-field' }, el('label', { htmlFor: qty.id, textContent: 'כמות' }), qty),
-      remove),
-    giftBlock);
+    el('div', { className: 'line-info' }, name, meta),
+    el('div', { className: 'line-controls' }, el('div', { className: 'qty__control' }, minus, input, plus), remove));
 }
 
 function render() {
   const items = getCart().filter((i) => byId.has(i.id));
+  $('#lines').replaceChildren(...items.map(line));
   $('#empty').hidden = items.length > 0;
-  $('#filled').hidden = items.length === 0;
-  if (!items.length) { closeQuote(); }
-
-  // Keep the original cart index for each line (updates and removals use it).
-  const all = getCart();
-  $('#lines').replaceChildren(...all.map((item, i) => (byId.has(item.id) ? lineView(item, i) : null)).filter(Boolean));
-
   const total = items.reduce((n, i) => n + i.qty, 0);
-  $('#count').textContent = total === 1 ? 'פריט אחד בסל' : `${total} פריטים בסל`;
-
-  // Estimated sum only when every line has a price.
-  const estimate = $('#estimate');
-  const priced = items.every((i) => typeof byId.get(i.id).price === 'number');
-  if (items.length && priced) {
-    const sum = items.reduce((s, i) => s + byId.get(i.id).price * i.qty, 0);
-    estimate.textContent = `${ils.format(sum)}. סכום משוער. המחיר הסופי יופיע בהצעה.`;
-    estimate.hidden = false;
-  } else {
-    estimate.hidden = true;
-  }
+  $('#sum-count').textContent = String(total);
+  $('#submit').disabled = items.length === 0;
 }
-
-// ---------- Quote form toggle (form itself arrives in stage 6) ----------
-const request = $('#request');
-const quote = $('#quote');
-function openQuote() {
-  quote.hidden = false;
-  request.setAttribute('aria-expanded', 'true');
-  window.dispatchEvent(new CustomEvent('p21:quote-open'));
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  quote.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-}
-function closeQuote() {
-  quote.hidden = true;
-  request.hidden = false;
-  request.setAttribute('aria-expanded', 'false');
-}
-request.addEventListener('click', openQuote);
-
 render();
 window.addEventListener(CART_EVENT, render);
+
+// ---------- Delivery ----------
+const address = $('#address');
+const methodLabel = { delivery: 'משלוח עד הבית', pickup: 'איסוף עצמי' };
+function syncMethod() {
+  const m = form.elements.method.value;
+  address.hidden = m !== 'delivery';
+  for (const f of address.querySelectorAll('input')) f.required = m === 'delivery';
+  $('#sum-method').textContent = methodLabel[m];
+}
+form.addEventListener('change', (e) => { if (e.target.name === 'method') syncMethod(); });
+syncMethod();
+
+// ---------- Validation ----------
+const FIELDS = { street: 'f-street', city: 'f-city', zip: 'f-zip', name: 'f-name', phone: 'f-phone', email: 'f-email', consent: 'f-consent' };
+const ORDER = ['street', 'city', 'zip', 'name', 'phone', 'email', 'consent'];
+
+function showError(key, message) {
+  const input = document.getElementById(FIELDS[key]);
+  const err = document.getElementById(`${FIELDS[key]}-err`);
+  if (message) {
+    // Phone examples stay one LTR run.
+    const text = el('span', {}, ...message.split(/(\d{3}-\d{7})/).map((part, i) => (i % 2 ? el('bdi', { className: 'nowrap', textContent: part }) : part)));
+    err.replaceChildren(text);
+    input.setAttribute('aria-invalid', 'true');
+  } else {
+    err.replaceChildren();
+    input.removeAttribute('aria-invalid');
+  }
+}
+for (const key of ORDER) {
+  const input = document.getElementById(FIELDS[key]);
+  input.addEventListener(key === 'consent' ? 'change' : 'input', () => showError(key, ''));
+}
+
+// ---------- Send ----------
+const submit = $('#submit');
+const failed = $('#failed');
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  failed.hidden = true;
+  const items = getCart().filter((i) => byId.has(i.id));
+  if (!items.length) return;
+
+  // Honeypot filled: a bot. Send nothing.
+  if (form.elements.company.value.trim() !== '') return;
+
+  const ship = validateShipping({ method: form.elements.method.value, street: form.elements.street.value, city: form.elements.city.value, zip: form.elements.zip.value });
+  const cust = validateCustomer({ name: form.elements.name.value, email: form.elements.email.value, phone: form.elements.phone.value, notes: form.elements.notes.value, consent: form.elements.consent.checked });
+  const errors = { ...ship.errors, ...cust.errors };
+  for (const key of ORDER) showError(key, errors[key] || '');
+  const first = ORDER.find((k) => errors[k]);
+  if (first) { document.getElementById(FIELDS[first]).focus(); return; }
+
+  const payload = {
+    customer: { ...cust.value, consent: true },
+    shipping: ship.value,
+    company: form.elements.company.value,
+    items: items.map((i) => { const p = byId.get(i.id); return { id: p.id, sku: p.sku, name: p.name, qty: i.qty }; }),
+    request: { id: requestId(), sentAt: new Date().toISOString(), pageUrl: location.href },
+  };
+
+  submit.disabled = true;
+  let result = { ok: false };
+  try { result = await submitQuote(payload); } catch { result = { ok: false }; }
+  submit.disabled = false;
+
+  if (!result.ok) { failed.hidden = false; return; }
+
+  clearCart();
+  form.reset();
+  form.hidden = true;
+  notice.hidden = true;
+  const done = $('#done');
+  $('#done-id').replaceChildren('מספר הבקשה: ', el('bdi', { className: 'mono', textContent: result.id || payload.request.id }));
+  done.hidden = false;
+  done.focus();
+});

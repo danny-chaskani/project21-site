@@ -384,58 +384,57 @@ main:focus { outline: none; }
 .added-note { min-height: 1.7em; margin: 12px 0 0; font-size: 15px; }
 .pdp-info__note { margin: 4px 0 0; }
 
+/* ---------- Cart ---------- */
+.cart-page { padding-block: 40px 24px; }
+.cart-title { margin: 0 0 24px; }
+.cart-h2 { margin: 0 0 16px; padding: 0; font-size: 18px; font-weight: 500; line-height: 1.4; }
+.cart-layout { display: grid; gap: 40px; }
+@media (min-width: 1024px) { .cart-layout { grid-template-columns: minmax(0, 1fr) 360px; gap: 64px; align-items: start; } }
+.cart-main { display: grid; gap: 40px; min-width: 0; }
+.cart-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.cart-fieldset .field { max-width: 560px; }
+.field-row { display: grid; gap: 0 16px; max-width: 560px; }
+@media (min-width: 600px) { .field-row { grid-template-columns: 2fr 1fr; } }
+
+.cart-lines { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--p21-greige); }
+.cart-line {
+  display: grid; gap: 12px 16px; padding-block: 20px; border-bottom: 1px solid var(--p21-greige);
+  grid-template-columns: 80px minmax(0, 1fr); grid-template-areas: "thumb info" "controls controls";
+}
+@media (min-width: 768px) { .cart-line { grid-template-columns: 96px minmax(0, 1fr) auto; grid-template-areas: "thumb info controls"; align-items: center; } }
+.line-thumb { grid-area: thumb; display: block; aspect-ratio: 4 / 5; background: var(--p21-ivory); }
+.line-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.line-info { grid-area: info; min-width: 0; }
+.line-name { display: block; font-size: 20px; font-weight: 300; text-decoration: none; text-align: right; }
+.line-name:hover { text-decoration: underline; }
+.line-meta { margin: 4px 0 0; font-size: 13px; color: var(--p21-text-2); }
+.line-meta .mono { color: var(--p21-charcoal); }
+.line-controls { grid-area: controls; display: flex; align-items: center; gap: 12px; }
+.qty__btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.cart-empty p { margin: 16px 0 4px; font-size: 18px; }
+.cart-empty a { display: inline-flex; align-items: center; min-height: var(--p21-tap); }
+.address[hidden] { display: none; }
+
+.cart-summary { padding: 28px 24px; }
+@media (min-width: 1024px) { .cart-summary { position: sticky; top: 24px; } }
+.summary-list { margin: 0 0 24px; }
+.summary-list > div { display: flex; justify-content: space-between; gap: 16px; padding-block: 10px; border-bottom: 1px solid var(--p21-greige); }
+.summary-list dt { color: var(--p21-text-2); font-size: 14px; }
+.summary-list dd { margin: 0; }
+.cart-submit { width: 100%; margin-bottom: 16px; }
+.send-failed { margin-top: 16px; padding: 16px; background: var(--p21-warm-white); border: 1px solid var(--p21-charcoal); }
+.send-failed p { margin: 0; }
+.send-failed p + p { margin-top: 4px; }
+.cart-done { padding: 40px 32px; }
+.cart-done h2 { margin-top: 0; }
+.hp { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.notice { padding: 16px; margin: 0 0 24px; background: var(--p21-ivory); border: 1px solid var(--p21-greige); }
+.cart-migrated .notice { margin: 16px 0 0; }
+
 /* =====================================================================
    Page sections below are from the previous design and are rebuilt in
    stages 2–5 (home, product, cart, contact). They use the aliases above.
    ===================================================================== */
-
-/* ---------- Cart page ---------- */
-.cart-page { padding-bottom: 64px; }
-.notice { padding: 16px; margin: 0 0 24px; background: var(--p21-paper); border: 1px solid var(--p21-silver); color: var(--p21-graphite); }
-#empty .btn { margin-top: 8px; }
-.cart-migrated .notice { margin: 16px 0 0; }
-
-.cart-lines { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--p21-silver); }
-.cart-line {
-  display: grid; gap: 16px; padding-block: 24px; border-bottom: 1px solid var(--p21-silver);
-  grid-template-columns: 88px minmax(0, 1fr);
-  grid-template-areas: "thumb info" "controls controls" "gift gift";
-}
-.line-thumb { grid-area: thumb; display: block; aspect-ratio: 4 / 5; background: var(--p21-paper); border: 1px solid var(--p21-silver); }
-.line-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.line-info { grid-area: info; min-width: 0; }
-.line-name { display: block; font-size: 20px; text-decoration: none; text-align: right; }
-.line-name:hover { color: var(--p21-walnut); }
-.line-info .sku { margin: 4px 0 0; }
-.line-controls { grid-area: controls; display: flex; align-items: flex-end; gap: 16px; }
-.line-controls .field { margin: 0; }
-.line-gift { grid-area: gift; }
-.line-gift .field { margin: 8px 0 0; }
-@media (min-width: 900px) {
-  .cart-line {
-    grid-template-columns: 120px minmax(0, 1fr) auto;
-    grid-template-areas: "thumb info controls" "thumb gift gift";
-    gap: 8px 32px;
-  }
-}
-
-.cart-summary { display: grid; gap: 8px; justify-items: start; padding-block: 24px; }
-.cart-summary p { margin: 0; }
-.cart-summary .btn { margin-top: 8px; width: 100%; }
-@media (min-width: 900px) { .cart-summary .btn { width: auto; min-width: 240px; } }
-
-/* ---------- Quote form ---------- */
-.quote { padding-top: 32px; border-top: 1px solid var(--p21-silver); }
-.quote .field { max-width: 520px; }
-.quote .check { margin: 0; }
-#q-submit { width: 100%; max-width: 520px; }
-@media (min-width: 900px) { #q-submit { width: auto; min-width: 240px; } }
-#q-submit:disabled { opacity: 0.6; cursor: progress; }
-.send-failed { max-width: 520px; margin: 16px 0 0; }
-.send-failed p { margin: 0; }
-.send-failed p + p { margin-top: 4px; }
-/* Clipped, not pushed off-screen: an off-screen box widens RTL pages */
-.hp { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- Simple text pages ---------- */
 .text-page { padding-block: 24px 64px; }
