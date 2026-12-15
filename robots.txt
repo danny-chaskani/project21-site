@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://project21.net/sitemap.xml
