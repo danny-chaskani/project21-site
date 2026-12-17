@@ -4,8 +4,10 @@
 // POST /contact: the same for a contact-page message (table contact_messages).
 // The quote request carries a delivery choice (shipping); requests from the
 // previous site version without it are still accepted.
-// Confirmation email to the customer: not sent yet — waiting for the choice of
-// sending service (see worker/SETUP.md). It goes where marked below.
+// Confirmation email to the customer: sent with Resend when the secret
+// RESEND_API_KEY is set (see worker/SETUP.md). Without it, nothing is sent to
+// the customer and everything else works as before. A failed confirmation
+// never fails the request; its status is logged.
 import { validateCustomer, validateContact, validateShipping, requestId, NOTES_MAX } from '../../assets/js/quote-validate.js';
 
 const ID_RE = /^P21-Q-\d{6}-[A-Z0-9]{4}$/;
@@ -110,6 +112,82 @@ function buildContactEmail(m) {
   return { subject: `פנייה מהאתר ${id} | ${c.subject ? `${c.subject} | ` : ''}${c.name}`, text, html };
 }
 
+// ---------- Customer confirmation (Resend) ----------
+
+const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || '';
+
+function confirmShell(title, bodyHtml) {
+  return `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;padding:24px;background:#F7F5F0;color:#55534F;font-family:Arial,sans-serif;font-size:15px;line-height:1.6">
+<div style="max-width:560px;margin:0 auto;background:#F0EDE5;border:1px solid #D2CEC5;padding:24px">
+<h1 style="font-size:20px;font-weight:normal;margin:0 0 16px">${title}</h1>
+${bodyHtml}
+<p style="margin:24px 0 0;color:#6A665F;font-size:13px">Project21 · <a href="https://project21.net" style="color:#55534F">project21.net</a></p>
+</div></body></html>`;
+}
+
+function buildQuoteConfirmation(q) {
+  const { id } = q.request;
+  const c = q.customer;
+  const hi = firstName(c.name);
+  const ship = q.shipping;
+  const shipText = !ship ? '' : ship.method === 'pickup' ? 'איסוף עצמי' : `משלוח ל${ship.street}, ${ship.city}`;
+  const text = [
+    `שלום ${hi},`, '',
+    `קיבלנו את בקשת הצעת המחיר שלך (${id}), ונחזור אליך בהקדם עם הצעה.`, '',
+    'מה ביקשת:',
+    ...q.items.map((i) => `- ${i.name} | כמות ${i.qty}`),
+    ...(shipText ? ['', `קבלה: ${shipText}`] : []),
+    '', 'אפשר להשיב למייל הזה אם רוצים להוסיף משהו.', '', 'Project21',
+  ].join('\n');
+  const html = confirmShell(`קיבלנו את הבקשה שלך <span dir="ltr">${esc(id)}</span>`, `
+<p style="margin:0 0 16px">שלום ${esc(hi)},<br>קיבלנו את בקשת הצעת המחיר שלך, ונחזור אליך בהקדם עם הצעה.</p>
+<ul style="margin:0 0 16px;padding-inline-start:20px">${q.items.map((i) => `<li><span dir="ltr">${esc(i.name)}</span> · כמות ${i.qty}</li>`).join('')}</ul>
+${shipText ? `<p style="margin:0 0 16px">קבלה: ${esc(shipText)}</p>` : ''}
+<p style="margin:0">אפשר להשיב למייל הזה אם רוצים להוסיף משהו.</p>`);
+  return { subject: `קיבלנו את הבקשה שלך ${id} | Project21`, text, html };
+}
+
+function buildContactConfirmation(m) {
+  const { id } = m.request;
+  const c = m.contact;
+  const hi = firstName(c.name);
+  const text = [
+    `שלום ${hi},`, '',
+    `קיבלנו את הפנייה שלך (${id}${c.subject ? `, ${c.subject}` : ''}), ונחזור אליך בהקדם.`, '',
+    'Project21',
+  ].join('\n');
+  const html = confirmShell(`קיבלנו את הפנייה שלך <span dir="ltr">${esc(id)}</span>`, `
+<p style="margin:0">שלום ${esc(hi)},<br>קיבלנו את הפנייה שלך${c.subject ? ` בנושא ${esc(c.subject)}` : ''}, ונחזור אליך בהקדם.</p>`);
+  return { subject: `קיבלנו את הפנייה שלך ${id} | Project21`, text, html };
+}
+
+/** Sends with the Resend API. Returns 'sent', 'skipped' (no key) or 'failed'. */
+async function sendConfirmation(env, to, mail, tag) {
+  if (!env.RESEND_API_KEY) return 'skipped';
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: env.CONFIRM_FROM || 'Project21 <info@project21.net>',
+        to: [to],
+        reply_to: env.CONFIRM_REPLY_TO || 'info@project21.net',
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
+      }),
+    });
+    if (!res.ok) {
+      console.log('confirmation failed', tag, res.status, (await res.text()).slice(0, 200));
+      return 'failed';
+    }
+    return 'sent';
+  } catch (e) {
+    console.log('confirmation failed', tag, e.message);
+    return 'failed';
+  }
+}
+
 async function readBody(request, headers) {
   const raw = await request.text();
   if (raw.length > MAX_BODY) return { error: json({ ok: false }, 413, headers) };
@@ -151,7 +229,6 @@ async function handleContact(request, env, headers) {
   }
 
   const mail = buildContactEmail({ contact: check.value, request: { id, sentAt, pageUrl } });
-  // Confirmation to the customer goes here once a sending service is chosen.
   try {
     await env.EMAIL.send({
       to: env.QUOTE_TO_EMAIL,
@@ -167,6 +244,9 @@ async function handleContact(request, env, headers) {
       .bind(`${e.code || ''} ${e.message || ''}`.slice(0, 300), id).run();
     console.log('contact email failed', id, e.code, e.message);
   }
+
+  await sendConfirmation(env, check.value.email,
+    buildContactConfirmation({ contact: check.value, request: { id } }), id);
 
   return json({ ok: true, id }, 200, headers);
 }
@@ -223,7 +303,6 @@ export default {
 
     const q = { customer: check.value, items, shipping: ship.value, request: { id, sentAt, pageUrl } };
     const mail = buildEmail(q);
-    // Confirmation to the customer goes here once a sending service is chosen.
     try {
       await env.EMAIL.send({
         to: env.QUOTE_TO_EMAIL,
@@ -241,6 +320,7 @@ export default {
     }
 
     // The request is stored either way; the customer gets the confirmation.
+    await sendConfirmation(env, check.value.email, buildQuoteConfirmation(q), id);
     return json({ ok: true, id }, 200, headers);
   },
 };

@@ -14,6 +14,11 @@ routes = [
 ALLOWED_ORIGINS = "https://project21.net,https://www.project21.net"
 QUOTE_FROM = "quotes@project21.net"
 RATE_LIMIT_PER_HOUR = "5"
+# Customer confirmation (Resend). Needs the secret RESEND_API_KEY:
+#   npx wrangler secret put RESEND_API_KEY
+# Without it, no confirmation is sent and everything else works.
+CONFIRM_FROM = "Project21 <info@project21.net>"
+CONFIRM_REPLY_TO = "info@project21.net"
 
 # Sends only to verified destination addresses (free on every plan).
 [[send_email]]
@@ -22,4 +27,4 @@ name = "EMAIL"
 [[d1_databases]]
 binding = "DB"
 database_name = "p21-quotes"
-database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+database_id = "95f14af1-278a-43f4-be9d-50a4fc952f6a"

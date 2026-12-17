@@ -58,6 +58,13 @@ curl -i -X OPTIONS https://api.project21.net/quote -H "Origin: https://project21
 - הנושא הוא `בקשת הצעת מחיר P21-Q-… | שם`.
 - לחיצה על "השב" עונה לכתובת של הלקוח.
 
+## 8. מייל אישור ללקוח (Resend)
+בלי הצעד הזה הכול עובד, רק שהלקוח לא מקבל אישור.
+```
+npx wrangler secret put RESEND_API_KEY
+```
+כשמתבקשים, מדביקים מפתח API מ־resend.com (API Keys → Create, הרשאת Sending בלבד). האישור נשלח מ־`info@project21.net`, ותשובה של הלקוח חוזרת ל־info@. משנים את זה ב־`CONFIRM_FROM` וב־`CONFIRM_REPLY_TO` שבקובץ `wrangler.toml`. הדומיין project21.net צריך להיות מאומת ב־Resend.
+
 ## איפה רואים בקשות
 בממשק: **Workers & Pages → D1 → p21-quotes → Console**, ומריצים:
 ```sql
