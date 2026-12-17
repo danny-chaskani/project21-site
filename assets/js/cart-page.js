@@ -47,29 +47,78 @@ function line(item) {
   plus.setAttribute('aria-label', `הוספת כמות של ${p.name}`);
   const input = el('input', { className: 'qty__input mono', id: qtyId, type: 'number', inputMode: 'numeric', min: QTY_MIN, max: QTY_MAX, value: item.qty });
   input.setAttribute('aria-label', `כמות של ${p.name}`);
+  minus.dataset.ctl = 'minus'; plus.dataset.ctl = 'plus'; input.dataset.ctl = 'qty';
   minus.disabled = item.qty <= QTY_MIN;
   plus.disabled = item.qty >= QTY_MAX;
-  minus.addEventListener('click', () => setQty(p.id, item.qty - 1));
-  plus.addEventListener('click', () => setQty(p.id, item.qty + 1));
+  // Read the quantity from the field: the line can be updated in place after it is drawn.
+  minus.addEventListener('click', () => setQty(p.id, Number(input.value) - 1));
+  plus.addEventListener('click', () => setQty(p.id, Number(input.value) + 1));
   input.addEventListener('change', () => setQty(p.id, input.value));
 
   const remove = el('button', { type: 'button', className: 'btn btn-secondary btn-small', textContent: 'הסרה' });
   remove.setAttribute('aria-label', `הסרה של ${p.name}`);
-  remove.addEventListener('click', () => removeItem(p.id));
+  remove.dataset.ctl = 'remove';
+  remove.addEventListener('click', () => { say(`${p.name} הוסר מהסל.`); removeItem(p.id); });
 
-  return el('li', { className: 'cart-line' },
+  name.dataset.ctl = 'name';
+  const li = el('li', { className: 'cart-line' },
     thumb,
     el('div', { className: 'line-info' }, name, meta),
     el('div', { className: 'line-controls' }, el('div', { className: 'qty__control' }, minus, input, plus), remove));
+  li.dataset.id = p.id;
+  return li;
+}
+
+// Same items in the same order: update the quantities in place, so focus stays where it is.
+function updateInPlace(lines, items) {
+  const rows = [...lines.children];
+  if (rows.length !== items.length || rows.some((r, i) => r.dataset.id !== items[i].id)) return false;
+  items.forEach((item, i) => {
+    const r = rows[i];
+    const input = r.querySelector('[data-ctl="qty"]');
+    if (input.value !== String(item.qty)) input.value = String(item.qty);
+    r.querySelector('[data-ctl="minus"]').disabled = item.qty <= QTY_MIN;
+    r.querySelector('[data-ctl="plus"]').disabled = item.qty >= QTY_MAX;
+  });
+  return true;
+}
+
+// Removing an item redraws the list. Keyboard and screen-reader users keep
+// their place: focus goes back to the same control, or, when it is gone or
+// disabled, to the nearest sensible one.
+const live = $('#cart-live');
+function say(text) { live.textContent = ''; requestAnimationFrame(() => { live.textContent = text; }); }
+
+function focusTarget(lines, prev) {
+  if (!prev) return null;
+  const row = lines.querySelector(`.cart-line[data-id="${CSS.escape(prev.id)}"]`);
+  if (row) {
+    const same = row.querySelector(`[data-ctl="${prev.ctl}"]`);
+    if (same && !same.disabled) return same;
+    return row.querySelector('[data-ctl="qty"]');
+  }
+  // The line is gone: the line that took its place, the one before it, or the empty-cart link.
+  const rows = lines.querySelectorAll('.cart-line');
+  const next = rows[Math.min(prev.index, rows.length - 1)];
+  return next?.querySelector('[data-ctl="name"]') ?? $('#empty a');
 }
 
 function render() {
   const items = getCart().filter((i) => byId.has(i.id));
-  $('#lines').replaceChildren(...items.map(line));
+  const lines = $('#lines');
+  const active = document.activeElement;
+  const activeRow = active && lines.contains(active) ? active.closest('.cart-line') : null;
+  const prev = activeRow && active.dataset.ctl
+    ? { id: activeRow.dataset.id, ctl: active.dataset.ctl, index: [...lines.children].indexOf(activeRow) }
+    : null;
+  const kept = updateInPlace(lines, items);
+  if (!kept) lines.replaceChildren(...items.map(line));
   $('#empty').hidden = items.length > 0;
   const total = items.reduce((n, i) => n + i.qty, 0);
   $('#sum-count').textContent = String(total);
   $('#submit').disabled = items.length === 0;
+  const lost = !lines.contains(document.activeElement) || document.activeElement.disabled;
+  if (prev && (!kept || lost)) focusTarget(lines, prev)?.focus();
 }
 render();
 window.addEventListener(CART_EVENT, render);

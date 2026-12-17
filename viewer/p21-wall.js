@@ -177,10 +177,15 @@ function drawRuler(ctx) {
   ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   ctx.strokeStyle = '#F8F8F6'; ctx.lineWidth = r * 0.2;
   ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-  for (const p of [a, b]) {
+  for (const [i, p] of [a, b].entries()) {
     ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(248,248,246,0.35)'; ctx.fill();
     ctx.lineWidth = r * 0.18; ctx.strokeStyle = '#1F2124'; ctx.stroke();
+    // The end that the arrow keys move gets a second, light ring.
+    if (i === state.activeEnd) {
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.3, 0, Math.PI * 2);
+      ctx.lineWidth = r * 0.14; ctx.strokeStyle = '#F8F8F6'; ctx.stroke();
+    }
     ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.18, 0, Math.PI * 2); ctx.fillStyle = '#1F2124'; ctx.fill();
   }
   ctx.restore();
@@ -232,6 +237,7 @@ function onDown(e) {
     const r = handleRadius() * 1.4;
     const i = state.ruler.findIndex((q) => dist(q, p) <= r);
     gesture = i >= 0 ? { type: 'handle', i } : { type: 'none' };
+    if (i >= 0) { state.activeEnd = i; render(); }
     return;
   }
   if (pointers.size === 2) {
@@ -276,10 +282,28 @@ function onWheel(e) {
   zoomAbout(p.x, p.y, Math.exp(-e.deltaY * 0.0015));
   render();
 }
+// Keyboard: arrows move the frame (Shift: bigger steps), + and - change its
+// size. While measuring, arrows move the chosen end of the ruler and Space
+// switches to the other end, so the whole tool works without a mouse.
 function onKey(e) {
-  if (!state.wall || state.calibrating) return;
+  if (!state.wall) return;
   const step = (e.shiftKey ? 40 : 8) * cssToCanvas();
   const moves = { ArrowUp: [0, -step], ArrowDown: [0, step], ArrowLeft: [-step, 0], ArrowRight: [step, 0] };
+  if (state.calibrating) {
+    if (moves[e.key]) {
+      const q = state.ruler[state.activeEnd];
+      state.ruler[state.activeEnd] = {
+        x: clamp(q.x + moves[e.key][0], 0, state.canvas.width),
+        y: clamp(q.y + moves[e.key][1], 0, state.canvas.height),
+      };
+    } else if (e.key === ' ' || e.key === 'Spacebar') {
+      state.activeEnd = state.activeEnd ? 0 : 1;
+      say(state.activeEnd ? 'הקצה השני של הקו נבחר.' : 'הקצה הראשון של הקו נבחר.');
+    } else return;
+    e.preventDefault();
+    render();
+    return;
+  }
   if (moves[e.key]) { state.x += moves[e.key][0]; state.y += moves[e.key][1]; keepInside(); }
   else if (e.key === '+' || e.key === '=') { const b = frameBox(); zoomAbout(b.x + b.w / 2, b.y + b.h / 2, 1.08); }
   else if (e.key === '-') { const b = frameBox(); zoomAbout(b.x + b.w / 2, b.y + b.h / 2, 1 / 1.08); }
@@ -295,9 +319,18 @@ function build() {
   const status = h('p', { className: 'p21-wall__status', role: 'status' });
 
   // Step 1: get the wall photo.
-  const camIn = h('input', { type: 'file', accept: 'image/*', className: 'p21-wall__file' });
+  // The file inputs are opened only by the visible buttons, which carry the
+  // names. The inputs themselves stay out of the Tab order and out of the
+  // screen-reader tree, so nobody lands on an unnamed, invisible control.
+  const fileInput = (label) => {
+    const n = h('input', { type: 'file', accept: 'image/*', className: 'p21-wall__file', tabIndex: -1 });
+    n.setAttribute('aria-hidden', 'true');
+    n.setAttribute('aria-label', label);
+    return n;
+  };
+  const camIn = fileInput('צילום הקיר');
   camIn.setAttribute('capture', 'environment');
-  const fileIn = h('input', { type: 'file', accept: 'image/*', className: 'p21-wall__file' });
+  const fileIn = fileInput('בחירת תמונה של הקיר');
   const camBtn = h('button', { type: 'button', className: 'btn btn-primary', textContent: 'צילום הקיר' });
   const fileBtn = h('button', { type: 'button', className: 'btn btn-secondary', textContent: 'בחירת תמונה מהמכשיר' });
   const start = h('div', { className: 'p21-wall__start' },
@@ -307,16 +340,21 @@ function build() {
     camIn, fileIn);
 
   // Step 2: the editor.
+  // The canvas takes arrow keys, so it is an "application" region: screen
+  // readers pass the keys through. The key help is linked to it.
   const canvas = h('canvas', { className: 'p21-wall__canvas', tabIndex: 0 });
-  canvas.setAttribute('role', 'img');
-  const stage = h('div', { className: 'p21-wall__stage' }, canvas);
+  canvas.setAttribute('role', 'application');
+  canvas.setAttribute('aria-roledescription', 'תמונת הקיר עם המסגרת');
+  canvas.setAttribute('aria-describedby', 'p21-wall-keys');
+  const keys = h('p', { className: 'visually-hidden', id: 'p21-wall-keys' });
+  const stage = h('div', { className: 'p21-wall__stage' }, canvas, keys);
 
   const sizeIn = h('input', { type: 'range', min: '15', max: '800', value: '100', id: 'p21-wall-size' });
   const sizeRow = h('div', { className: 'p21-wall__size' },
     h('label', { htmlFor: 'p21-wall-size', textContent: 'גודל' }), sizeIn);
   const realBadge = h('p', { className: 'p21-wall__real', hidden: true });
   const realBtn = h('button', { type: 'button', className: 'btn btn-secondary btn-small', textContent: 'קביעת גודל אמיתי' });
-  const picIn = h('input', { type: 'file', accept: 'image/*', className: 'p21-wall__file' });
+  const picIn = fileInput('תמונה שלך במסגרת');
   const picBtn = h('button', { type: 'button', className: 'btn btn-secondary btn-small', textContent: 'תמונה שלך במסגרת' });
   const againBtn = h('button', { type: 'button', className: 'btn btn-secondary btn-small', textContent: 'תמונת קיר אחרת' });
   const saveBtn = h('button', { type: 'button', className: 'btn btn-primary btn-small', textContent: 'שמירת התמונה' });
@@ -337,6 +375,7 @@ function build() {
   const calErr = h('p', { className: 'p21-wall__err', role: 'alert' });
   const cal = h('div', { className: 'p21-wall__cal', hidden: true },
     h('p', { className: 'p21-wall__lead', textContent: 'גוררים את שני הקצוות של הקו אל שני הקצוות של משהו שאורכו ידוע בתמונה, למשל דף A4 שהדבקת על הקיר. אחר כך כותבים את האורך.' }),
+    h('p', { className: 'p21-wall__keys', textContent: 'במקלדת: עוברים לתמונה, מקשי החצים מזיזים את הקצה המסומן, ומקש הרווח עובר לקצה השני.' }),
     presetRow,
     h('div', { className: 'field p21-wall__cm' }, h('label', { htmlFor: 'p21-wall-cm', textContent: 'האורך במציאות, בס״מ' }), cmIn),
     calErr,
@@ -369,6 +408,7 @@ function build() {
     const b = frameBox();
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
     state.scale = Number(sizeIn.value) / 100;
+    sizeIn.setAttribute('aria-valuetext', `${sizeIn.value} אחוז`);
     const nb = frameBox();
     state.x = cx - nb.w / 2; state.y = cy - nb.h / 2;
     keepInside(); render();
@@ -387,21 +427,28 @@ function build() {
   canvas.addEventListener('keydown', onKey);
   window.addEventListener('resize', () => { if (dialog.open) render(); });
 
-  return { dialog, title, start, editor, canvas, sizeIn, sizeRow, realBadge, realBtn, cal, cmIn, calErr, hint, status, camBtn, fileBtn, picBtn, againBtn, saveBtn, camIn, fileIn };
+  return { dialog, title, start, editor, canvas, keys, sizeIn, sizeRow, realBadge, realBtn, cal, cmIn, calErr, hint, status, camBtn, fileBtn, picBtn, againBtn, saveBtn, camIn, fileIn };
 }
 
 function say(text) { ui.status.textContent = ''; requestAnimationFrame(() => { ui.status.textContent = text; }); }
 
 function syncSize() {
   ui.sizeIn.value = String(Math.round(state.scale * 100));
+  ui.sizeIn.setAttribute('aria-valuetext', `${ui.sizeIn.value} אחוז`);
 }
 
 function setHint() {
   ui.hint.textContent = state.calibrating
     ? ''
     : state.calibrated
-      ? 'המסגרת בגודל אמיתי. גוררים אותה כדי להזיז.'
-      : isTouch() ? 'גוררים את המסגרת כדי להזיז, ושתי אצבעות משנות גודל.' : 'גוררים את המסגרת כדי להזיז. הגלגלת או המחוון משנים גודל.';
+      ? (isTouch() ? 'המסגרת בגודל אמיתי. גוררים אותה כדי להזיז.' : 'המסגרת בגודל אמיתי. גוררים אותה, או משתמשים במקשי החצים, כדי להזיז.')
+      : isTouch() ? 'גוררים את המסגרת כדי להזיז, ושתי אצבעות משנות גודל.' : 'גוררים את המסגרת או משתמשים במקשי החצים כדי להזיז. הגלגלת, המחוון או המקשים פלוס ומינוס משנים גודל.';
+  // Key help for the canvas (read by screen readers with the canvas name).
+  ui.keys.textContent = state.calibrating
+    ? 'מקשי החצים מזיזים את הקצה המסומן של קו המדידה. Shift עם חץ מזיז יותר. מקש הרווח עובר לקצה השני.'
+    : state.calibrated
+      ? 'מקשי החצים מזיזים את המסגרת. Shift עם חץ מזיז יותר.'
+      : 'מקשי החצים מזיזים את המסגרת. Shift עם חץ מזיז יותר. פלוס ומינוס משנים את הגודל.';
 }
 
 async function useWall(file) {
@@ -428,6 +475,7 @@ function startCalibration() {
   const c = state.canvas;
   state.calibrating = true;
   state.ruler = state.ruler ?? [{ x: c.width * 0.35, y: c.height * 0.72 }, { x: c.width * 0.65, y: c.height * 0.72 }];
+  state.activeEnd = 0;
   ui.cal.hidden = false; ui.calErr.textContent = '';
   ui.editor.classList.add('is-calibrating');
   setHint(); render();
